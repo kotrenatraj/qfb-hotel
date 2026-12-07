@@ -13,7 +13,7 @@ document.addEventListener('click', e => {
 
 // ---------- Active nav link on scroll ----------
 const navMap = {};
-links.querySelectorAll('a[href^="#"]:not(.btn)').forEach(a => navMap[a.getAttribute('href').slice(1)] = a);
+links.querySelectorAll('a[href^="#"]:not(.btn)').forEach(a => { if (a.getAttribute('href') !== '#enquiry') navMap[a.getAttribute('href').slice(1)] = a; });
 const sectionObs = new IntersectionObserver(entries => {
   entries.forEach(en => {
     if (en.isIntersecting && navMap[en.target.id]) {
@@ -39,14 +39,12 @@ document.getElementById('year').textContent = new Date().getFullYear();
 const items = [...document.querySelectorAll('.gallery-grid button, .rf-media button')];
 const lb = document.getElementById('lightbox');
 const lbImg = lb.querySelector('img');
-const lbCap = lb.querySelector('figcaption');
 let idx = 0;
 const show = i => {
   idx = (i + items.length) % items.length;
   const thumb = items[idx].querySelector('img');
   lbImg.src = items[idx].dataset.full;
   lbImg.alt = thumb.alt;
-  lbCap.textContent = `${thumb.alt}  ·  ${idx + 1} / ${items.length}`;
 };
 const openLb = i => { show(i); lb.classList.add('open'); lb.setAttribute('aria-hidden', 'false'); document.body.style.overflow = 'hidden'; };
 const closeLb = () => { lb.classList.remove('open'); lb.setAttribute('aria-hidden', 'true'); document.body.style.overflow = ''; };
