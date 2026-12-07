@@ -175,3 +175,130 @@ form.addEventListener('submit', async e => {
     btn.disabled = false; btn.textContent = 'Send Enquiry';
   }
 });
+
+
+// =====================================================================
+// Tariffs: fixed labels, editable amount + GST %, nights, total pop-up
+// =====================================================================
+const OCCS = ['single', 'double', 'triple'];
+const OCC_NAME = { single: 'Single Occupancy', double: 'Double Occupancy', triple: 'Triple Occupancy' };
+const num = t => { const n = parseFloat(String(t || '').replace(/[^\d.]/g, '')); return isFinite(n) ? n : 0; };
+const inr = (n, dec) => '₹' + n.toLocaleString('en-IN', { minimumFractionDigits: dec ? 2 : 0, maximumFractionDigits: 2 });
+
+function getTariffs() {
+  const t = {};
+  OCCS.forEach(o => {
+    t[o] = {
+      rate: num(document.querySelector(`[data-edit="tariff_${o}"]`)?.textContent),
+      gst: num(document.querySelector(`[data-edit="gst_${o}"]`)?.textContent)
+    };
+  });
+  return t;
+}
+
+// Indian numbering in words (crore, lakh, thousand)
+function inWords(amount) {
+  const ones = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve',
+    'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'];
+  const tens = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
+  const two = n => n < 20 ? ones[n] : tens[Math.floor(n / 10)] + (n % 10 ? '-' + ones[n % 10] : '');
+  const three = n => (n >= 100 ? ones[Math.floor(n / 100)] + ' Hundred' + (n % 100 ? ' ' : '') : '') + (n % 100 ? two(n % 100) : '');
+  const words = n => {
+    if (n === 0) return 'Zero';
+    const parts = [];
+    const crore = Math.floor(n / 10000000); n %= 10000000;
+    const lakh = Math.floor(n / 100000); n %= 100000;
+    const thousand = Math.floor(n / 1000); n %= 1000;
+    if (crore) parts.push(words(crore) + ' Crore');
+    if (lakh) parts.push(two(lakh) + ' Lakh');
+    if (thousand) parts.push(two(thousand) + ' Thousand');
+    if (n) parts.push(three(n));
+    return parts.join(' ');
+  };
+  const rupees = Math.floor(amount + 1e-9);
+  const paise = Math.round((amount - rupees) * 100);
+  return 'Rupees ' + words(rupees) + (paise ? ' and ' + two(paise) + ' Paise' : '') + ' Only';
+}
+
+let selectedOcc = 'single';
+let nights = 1;
+
+function selectOcc(o) {
+  selectedOcc = o;
+  document.querySelectorAll('.tariff-card').forEach(c => {
+    const on = c.dataset.occ === o;
+    c.classList.toggle('selected', on);
+    c.setAttribute('aria-checked', on);
+  });
+  document.querySelectorAll('input[name="occ-pick"]').forEach(r => { if (r.value.toLowerCase().startsWith(o)) r.checked = true; });
+  updateRoomPrices();
+}
+
+function updateRoomPrices() {
+  const t = getTariffs();
+  document.querySelectorAll('.occ').forEach(label => {
+    const o = label.querySelector('input').value.split(' ')[0].toLowerCase();
+    let tag = label.querySelector('.occ-price');
+    if (!t[o] || !t[o].rate) { tag?.remove(); return; }
+    if (!tag) { tag = document.createElement('em'); tag.className = 'occ-price'; label.querySelector('span').appendChild(tag); }
+    tag.textContent = inr(t[o].rate);
+  });
+  const picked = document.querySelector('input[name="occ-pick"]:checked');
+  const o = picked ? picked.value.split(' ')[0].toLowerCase() : selectedOcc;
+  let line = document.getElementById('occ-tariff');
+  if (!line) { line = document.createElement('p'); line.id = 'occ-tariff'; document.querySelector('.occ-group')?.after(line); }
+  const r = t[o];
+  line.textContent = r && r.rate ? `Tariff: ${inr(r.rate)} + ${r.gst}% GST per night` : '';
+  line.hidden = !(r && r.rate);
+  // An old free-text "Tariffs" section (made before this one existed) is hidden from visitors
+  document.querySelectorAll('.custom-section').forEach(sec => {
+    sec.classList.toggle('legacy-tariff', /tariff/i.test(sec.querySelector('h2')?.textContent || ''));
+  });
+}
+window.qfbUpdateTariffs = updateRoomPrices;
+
+document.querySelectorAll('.tariff-card').forEach(card => {
+  card.addEventListener('click', () => { if (!document.body.classList.contains('owner-editing')) selectOcc(card.dataset.occ); });
+  card.addEventListener('keydown', e => {
+    if (document.body.classList.contains('owner-editing')) return;
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selectOcc(card.dataset.occ); }
+  });
+});
+document.addEventListener('change', e => {
+  if (e.target.name === 'occ-pick') { selectedOcc = e.target.value.split(' ')[0].toLowerCase(); selectOcc(selectedOcc); }
+});
+document.querySelectorAll('.n-btn').forEach(b => b.addEventListener('click', () => {
+  nights = Math.min(90, Math.max(1, nights + Number(b.dataset.n)));
+  document.getElementById('nights').textContent = nights;
+  document.getElementById('nights-label').textContent = nights === 1 ? 'night' : 'nights';
+}));
+
+const calcModal = document.getElementById('calc-modal');
+const closeCalc = () => { calcModal.classList.remove('open'); document.body.style.overflow = ''; };
+document.getElementById('calc-total').addEventListener('click', () => {
+  const r = getTariffs()[selectedOcc];
+  const base = r.rate * nights;
+  const gst = Math.round(base * r.gst) / 100;
+  const grand = base + gst;
+  document.getElementById('calc-sub').textContent = `${OCC_NAME[selectedOcc]} · ${nights} ${nights === 1 ? 'night' : 'nights'} × ${inr(r.rate)}`;
+  document.getElementById('calc-base').textContent = inr(base, base % 1 !== 0);
+  document.getElementById('calc-base-words').textContent = inWords(base);
+  document.getElementById('calc-gst-label').textContent = `GST (${r.gst}%)`;
+  document.getElementById('calc-gst').textContent = inr(gst, gst % 1 !== 0);
+  document.getElementById('calc-grand').textContent = inr(grand, grand % 1 !== 0);
+  document.getElementById('calc-grand-words').textContent = inWords(grand);
+  calcModal.classList.add('open');
+  document.body.style.overflow = 'hidden';
+});
+calcModal.addEventListener('click', e => { if (e.target === calcModal || e.target.closest('.calc-close, .calc-close-btn')) closeCalc(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && calcModal.classList.contains('open')) closeCalc(); });
+document.getElementById('calc-enquire').addEventListener('click', () => {
+  closeCalc();
+  form.elements.occupancy.value = OCC_NAME[selectedOcc] .replace('Occupancy', 'occupancy');
+  form.elements.occupancy.dispatchEvent(new Event('change'));
+  // pre-fill dates: today -> today + nights
+  const d = new Date(); const d2 = new Date(); d2.setDate(d.getDate() + nights);
+  const iso = x => x.toISOString().split('T')[0];
+  if (!form.elements.checkin.value) { form.elements.checkin.value = iso(d); form.elements.checkout.value = iso(d2); }
+});
+updateRoomPrices();

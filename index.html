@@ -15,7 +15,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="preload" as="image" href="images/hero-mobile.jpg" media="(max-width: 760px)">
   <link rel="preload" as="image" href="images/hero.jpg" media="(min-width: 761px)">
-  <link rel="stylesheet" href="styles.css?v=202612071448">
+  <link rel="stylesheet" href="styles.css?v=202612071502">
 </head>
 <body>
 
@@ -62,6 +62,7 @@
       <ul class="nav-links" id="nav-links">
         <li><a href="#about">About</a></li>
         <li><a href="#rooms">Rooms</a></li>
+        <li><a href="#tariffs">Tariffs</a></li>
         <li><a href="#amenities">Amenities</a></li>
         <li><a href="#gallery">Gallery</a></li>
         <li><a href="#enquiry">Enquiry</a></li>
@@ -143,6 +144,45 @@
           <a href="#enquiry" class="btn" id="room-enquire">Send an Enquiry</a>
         </div>
       </article>
+    </div>
+  </section>
+
+  <section class="tariffs section" id="tariffs">
+    <div class="container">
+      <div class="section-head">
+        <span class="eyebrow">Room Tariffs</span>
+        <h2 data-edit="tariffs_title">Tariffs</h2>
+        <p data-edit="tariffs_text">Standard Room, per night. Pick an occupancy and the number of nights to see your total.</p>
+      </div>
+      <div class="tariff-grid" role="radiogroup" aria-label="Occupancy">
+        <div class="tariff-card selected" role="radio" tabindex="0" aria-checked="true" data-occ="single">
+          <span class="tc-name">Single Occupancy Tariff</span>
+          <span class="tc-price">₹<span class="num" data-edit="tariff_single" inputmode="numeric">2250</span></span>
+          <span class="tc-gst">+ <span class="num" data-edit="gst_single" inputmode="decimal">5</span>% GST</span>
+          <span class="tc-per">per night</span>
+        </div>
+        <div class="tariff-card" role="radio" tabindex="0" aria-checked="false" data-occ="double">
+          <span class="tc-name">Double Occupancy Tariff</span>
+          <span class="tc-price">₹<span class="num" data-edit="tariff_double" inputmode="numeric">2500</span></span>
+          <span class="tc-gst">+ <span class="num" data-edit="gst_double" inputmode="decimal">5</span>% GST</span>
+          <span class="tc-per">per night</span>
+        </div>
+        <div class="tariff-card" role="radio" tabindex="0" aria-checked="false" data-occ="triple">
+          <span class="tc-name">Triple Occupancy Tariff</span>
+          <span class="tc-price">₹<span class="num" data-edit="tariff_triple" inputmode="numeric">3250</span></span>
+          <span class="tc-gst">+ <span class="num" data-edit="gst_triple" inputmode="decimal">5</span>% GST</span>
+          <span class="tc-per">per night</span>
+        </div>
+      </div>
+      <div class="tariff-calc">
+        <span class="rf-label">Duration</span>
+        <div class="nights" role="group" aria-label="Number of nights">
+          <button type="button" class="n-btn" data-n="-1" aria-label="One night less">−</button>
+          <span class="n-val"><output id="nights">1</output> <span id="nights-label">night</span></span>
+          <button type="button" class="n-btn" data-n="1" aria-label="One night more">+</button>
+        </div>
+        <button type="button" class="btn" id="calc-total">Calculate Total</button>
+      </div>
     </div>
   </section>
 
@@ -249,7 +289,7 @@
         <span>QFB Hotel</span>
       </div>
       <nav class="footer-links">
-        <a href="#rooms">Rooms</a><a href="#gallery">Gallery</a><a href="#enquiry">Enquiry</a><a href="#contact">Contact</a>
+        <a href="#rooms">Rooms</a><a href="#tariffs">Tariffs</a><a href="#gallery">Gallery</a><a href="#enquiry">Enquiry</a><a href="#contact">Contact</a>
       </nav>
       <p>&copy; <span id="year"></span> QFB Hotel, Bengaluru North</p>
     </div>
@@ -263,6 +303,23 @@
     <a href="#enquiry" class="mb-book"><svg><use href="#i-mail"/></svg>Enquiry</a>
   </nav>
 
+  <div class="calc-modal" id="calc-modal" role="dialog" aria-modal="true" aria-labelledby="calc-title">
+    <div class="calc-box">
+      <button type="button" class="calc-close" aria-label="Close">&times;</button>
+      <h3 id="calc-title">Your Stay Total</h3>
+      <p class="calc-sub" id="calc-sub"></p>
+      <div class="calc-row"><span>Amount (without GST)</span><strong id="calc-base"></strong></div>
+      <p class="calc-words" id="calc-base-words"></p>
+      <div class="calc-row"><span id="calc-gst-label">GST</span><strong id="calc-gst"></strong></div>
+      <div class="calc-row calc-total"><span>Total (with GST)</span><strong id="calc-grand"></strong></div>
+      <p class="calc-words" id="calc-grand-words"></p>
+      <div class="calc-actions">
+        <a href="#enquiry" class="btn" id="calc-enquire">Send an Enquiry</a>
+        <button type="button" class="btn btn-small calc-close-btn">Close</button>
+      </div>
+    </div>
+  </div>
+
   <div class="lightbox" id="lightbox" aria-hidden="true" role="dialog" aria-label="Photo viewer">
     <button class="lb-close" aria-label="Close">&times;</button>
     <button class="lb-prev" aria-label="Previous photo">&#8249;</button>
@@ -270,7 +327,7 @@
     <button class="lb-next" aria-label="Next photo">&#8250;</button>
   </div>
 
-  <script src="script.js?v=202612071448"></script>
-  <script type="module" src="owner.js?v=202612071448"></script>
+  <script src="script.js?v=202612071502"></script>
+  <script type="module" src="owner.js?v=202612071502"></script>
 </body>
 </html>

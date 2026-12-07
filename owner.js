@@ -151,7 +151,7 @@ function updateSectionLabels() {
     const name = (h2 && h2.textContent.trim()) || SECTION_NAMES[sec.id] || 'New section (type a title)';
     const l = document.createElement('div');
     l.className = 'sec-label';
-    l.textContent = 'Editing: ' + name;
+    l.textContent = sec.classList.contains('legacy-tariff') ? 'Old tariff text, hidden from visitors. Delete its text to remove it.' : 'Editing: ' + name;
     sec.prepend(l);
   });
 }
@@ -197,45 +197,7 @@ function addExtra(slotName) {
   refreshToolbar();
 }
 
-// ---------- Room tariffs: read from the owner's "Tariffs" section ----------
-// Each line in that section that names Single / Double / Triple is used, e.g.
-// "Single Occupancy ₹2250 + 5% GST"  ->  shows "₹2250 + 5% GST" under Single.
-function readTariffs() {
-  const sec = $$('.custom-section').find(s => /tariff/i.test($('h2', s)?.textContent || ''));
-  const out = {};
-  if (!sec) return out;
-  const lines = $$('p[data-edit]', sec).flatMap(p => (p.innerText || p.textContent).split('\n')).map(l => l.trim()).filter(Boolean);
-  ['single', 'double', 'triple'].forEach(kind => {
-    const line = lines.find(l => new RegExp('\\b' + kind, 'i').test(l));
-    if (!line) return;
-    const m = line.match(/(₹|rs\.?|inr)\s*\d[\d,]*.*$/i) || line.match(/\d[\d,]{2,}.*$/);
-    if (m) out[kind] = m[0].trim().replace(/^rs\.?\s*/i, '₹').replace(/^inr\s*/i, '₹');
-  });
-  return out;
-}
-
-function updateTariffs() {
-  const t = readTariffs();
-  $$('.occ').forEach(label => {
-    const input = $('input', label);
-    const kind = input.value.split(' ')[0].toLowerCase();
-    let tag = $('.occ-price', label);
-    if (!t[kind]) { tag?.remove(); return; }
-    if (!tag) { tag = document.createElement('em'); tag.className = 'occ-price'; $('span', label).appendChild(tag); }
-    tag.textContent = (t[kind].match(/₹\s*\d[\d,]*/) || [t[kind]])[0].replace(/\s+/g, '');
-  });
-  const picked = $('input[name="occ-pick"]:checked');
-  const kind = picked ? picked.value.split(' ')[0].toLowerCase() : '';
-  let line = $('#occ-tariff');
-  if (!line) {
-    line = document.createElement('p');
-    line.id = 'occ-tariff';
-    $('.occ-group')?.after(line);
-  }
-  line.textContent = t[kind] ? `Tariff: ${t[kind]}` : '';
-  line.hidden = !t[kind];
-}
-document.addEventListener('change', e => { if (e.target.name === 'occ-pick') updateTariffs(); });
+const updateTariffs = () => window.qfbUpdateTariffs && window.qfbUpdateTariffs();
 
 // ---------- Apply saved content for every visitor ----------
 function setImage(key, full, thumb) {
@@ -389,11 +351,11 @@ document.addEventListener('input', e => {
   if (!el || !editing) return;
   // Paragraphs keep line breaks (one place/item per line); titles and tags stay single-line.
   const val = (isMultiline(el) ? el.innerText : el.textContent).replace(/\u00a0/g, ' ').replace(/[ \t]*\n\s*/g, '\n').trim();
-  pending.texts[el.dataset.edit] = val;
+  pending.texts[el.dataset.edit] = el.classList.contains('num') ? val.replace(/[^\d.]/g, '') : val;
   if (!val) el.textContent = '';
   updateEmpty();
   if (el.tagName === 'H2') updateSectionLabels();
-  if (el.closest('.custom-section')) updateTariffs();
+  if (el.closest('.custom-section, .tariffs')) updateTariffs();
   refreshToolbar();
 });
 document.addEventListener('keydown', e => {
