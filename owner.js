@@ -22,9 +22,10 @@ const OWNER_EMAIL = 'qfbhotel@gmail.com';
 const SDK = 'https://www.gstatic.com/firebasejs/12.19.0';
 
 let fb = null;          // loaded Firebase modules + instances
-let saved = { texts: {}, hiddenGallery: [] };
+let saved = { texts: {}, hiddenGallery: [], extras: [] };
+let extras = [];        // working list of added text blocks
 let editing = false;
-const pending = { texts: {}, images: {}, adds: [], delStatic: new Set(), delDocs: new Set() };
+const pending = { texts: {}, images: {}, adds: [], delStatic: new Set(), delDocs: new Set(), extras: false };
 
 // ---------- Small UI helpers ----------
 const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -87,6 +88,90 @@ function updateEmpty() {
   });
 }
 
+// ---------- Added text blocks (paragraphs, tags, amenities, whole sections) ----------
+const SLOT_TYPES = { about: 'p', room: 'p', contact: 'p', room_tags: 'tag', amenities: 'amenity', sections: 'section' };
+const ADD_LABELS = { p: '+ Add paragraph', tag: '+ Add tag', amenity: '+ Add amenity', section: '+ Add new section' };
+const PLACEHOLDERS = { p: 'Type your text here', tag: 'New tag', amenity: 'New amenity', section_t: 'Section title', section_p: 'Section text' };
+
+function makeEditable(el) {
+  if (!editing) return;
+  el.setAttribute('contenteditable', 'plaintext-only');
+  if (el.contentEditable !== 'plaintext-only') el.setAttribute('contenteditable', 'true');
+}
+
+function buildExtra(x) {
+  let el;
+  if (x.type === 'p') {
+    el = document.createElement('p'); el.className = 'extra-p'; el.dataset.edit = x.id;
+  } else if (x.type === 'tag') {
+    el = document.createElement('li'); el.dataset.edit = x.id;
+  } else if (x.type === 'amenity') {
+    el = document.createElement('li');
+    el.innerHTML = '<svg><use href="#i-check"/></svg><span></span>';
+    el.querySelector('span').dataset.edit = x.id;
+  } else if (x.type === 'section') {
+    el = document.createElement('section');
+    el.className = 'section container custom-section';
+    el.innerHTML = '<div class="section-head"><h2></h2><p></p><div class="extra-slot"></div></div>';
+    el.querySelector('h2').dataset.edit = x.id + '_t';
+    el.querySelector('p').dataset.edit = x.id + '_p';
+    el.querySelector('.extra-slot').dataset.slot = x.id;
+  }
+  el.dataset.extra = x.id;
+  return el;
+}
+const slotTypeOf = slot => SLOT_TYPES[slot] || 'p';   // custom sections hold paragraphs
+
+function renderExtras() {
+  $$('[data-extra]').forEach(el => el.remove());
+  // sections first so their own paragraph slots exist
+  const ordered = [...extras.filter(x => x.type === 'section'), ...extras.filter(x => x.type !== 'section')];
+  ordered.forEach(x => {
+    const slot = $(`[data-slot="${x.slot}"]`);
+    if (!slot) return;
+    const el = buildExtra(x);
+    const addBtn = $(':scope > .add-li, :scope > .add-btn', slot);
+    slot.insertBefore(el, addBtn || null);
+  });
+}
+
+function extraKeys(x) { return x.type === 'section' ? [x.id + '_t', x.id + '_p'] : [x.id]; }
+
+function addButtons(on) {
+  $$('.add-btn, .add-li').forEach(b => b.remove());
+  if (!on) return;
+  $$('[data-slot]').forEach(slot => {
+    const type = slotTypeOf(slot.dataset.slot);
+    const btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'add-btn'; btn.textContent = ADD_LABELS[type];
+    btn.dataset.addSlot = slot.dataset.slot;
+    if (slot.tagName === 'UL') { const li = document.createElement('li'); li.className = 'add-li'; li.appendChild(btn); slot.appendChild(li); }
+    else slot.appendChild(btn);
+  });
+}
+
+function addExtra(slotName) {
+  const type = slotTypeOf(slotName);
+  const x = { id: 'x' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), type, slot: slotName };
+  extras.push(x);
+  pending.extras = true;
+  renderExtras();
+  addButtons(true);
+  const el = $(`[data-extra="${x.id}"]`);
+  $$('[data-edit]', el.matches('[data-edit]') ? el.parentNode : el).forEach(e => {
+    if (!e.closest(`[data-extra="${x.id}"]`)) return;
+    const ph = type === 'section' ? (e.tagName === 'H2' ? PLACEHOLDERS.section_t : PLACEHOLDERS.section_p) : PLACEHOLDERS[type];
+    e.dataset.placeholder = ph;
+    makeEditable(e);
+  });
+  if (el.matches('[data-edit]')) { el.dataset.placeholder = PLACEHOLDERS[type]; makeEditable(el); }
+  updateEmpty();
+  const first = el.matches('[data-edit]') ? el : $('[data-edit]', el);
+  first.focus();
+  first.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  refreshToolbar();
+}
+
 // ---------- Apply saved content for every visitor ----------
 function setImage(key, full, thumb) {
   $$(`[data-edit-img="${key}"]`).forEach(img => {
@@ -124,7 +209,10 @@ async function loadContent() {
     const d = contentSnap.data();
     saved.texts = d.texts || {};
     saved.hiddenGallery = d.hiddenGallery || [];
+    saved.extras = d.extras || [];
   }
+  extras = saved.extras.map(x => ({ ...x }));
+  renderExtras();
   Object.entries(saved.texts).forEach(([k, v]) => $$(`[data-edit="${k}"]`).forEach(el => el.textContent = v));
   updateEmpty();
   imgSnap.forEach(s => { const d = s.data(); setImage(s.id, d.full, d.thumb); });
@@ -172,7 +260,7 @@ function pickFiles(multiple) {
 // ---------- Owner mode ----------
 function pendingCount() {
   return Object.keys(pending.texts).length + Object.keys(pending.images).length +
-    pending.adds.length + pending.delStatic.size + pending.delDocs.size;
+    pending.adds.length + pending.delStatic.size + pending.delDocs.size + (pending.extras ? 1 : 0);
 }
 function refreshToolbar() {
   const n = pendingCount();
@@ -199,6 +287,7 @@ function setEditing(on) {
     else el.removeAttribute('contenteditable');
   });
   if (on) addDeleteBadges(); else $$('.g-del').forEach(x => x.remove());
+  addButtons(on);
   updateEmpty();
   if (on) toast('Tap any text to change it. Tap a photo to replace it.');
   refreshToolbar();
@@ -248,6 +337,8 @@ document.addEventListener('paste', e => {
 // Clicks in edit mode: replace photo / delete gallery photo / block navigation
 document.addEventListener('click', async e => {
   if (!editing) return;
+  const add = e.target.closest('.add-btn');
+  if (add) { e.preventDefault(); e.stopPropagation(); addExtra(add.dataset.addSlot); return; }
   const del = e.target.closest('.g-del');
   if (del) {
     e.preventDefault(); e.stopPropagation();
@@ -296,9 +387,18 @@ async function saveAll() {
   const btn = $('#ot-save');
   btn.disabled = true; btn.textContent = 'Saving...';
   try {
-    const texts = { ...saved.texts, ...pending.texts };
+    const allTexts = { ...saved.texts, ...pending.texts };
+    const keep = extras.filter(x => extraKeys(x).some(k => (allTexts[k] || '').trim()));
+    const keepIds = new Set(keep.map(x => x.id));
+    const keptSlots = new Set([...Object.keys(SLOT_TYPES), ...keep.filter(x => x.type === 'section').map(x => x.id)]);
+    const finalExtras = keep.filter(x => keptSlots.has(x.slot));
+    const texts = {};
+    Object.entries(allTexts).forEach(([k, v]) => {
+      const owner = extras.find(x => extraKeys(x).includes(k));
+      if (!owner || finalExtras.includes(owner)) texts[k] = v;
+    });
     const hidden = [...new Set([...saved.hiddenGallery, ...pending.delStatic])];
-    await setDoc(doc(db, 'site', 'content'), { texts, hiddenGallery: hidden, updatedAt: serverTimestamp() }, { merge: true });
+    await setDoc(doc(db, 'site', 'content'), { texts, hiddenGallery: hidden, extras: finalExtras, updatedAt: serverTimestamp() });
     for (const [key, v] of Object.entries(pending.images)) {
       await setDoc(doc(db, 'images', key), { full: v.full, thumb: v.thumb, updatedAt: serverTimestamp() });
     }
@@ -309,9 +409,13 @@ async function saveAll() {
     }
     for (const id of pending.delDocs) await deleteDoc(doc(db, 'gallery', id));
 
-    saved = { texts, hiddenGallery: hidden };
-    Object.assign(pending, { texts: {}, images: {}, adds: [], delStatic: new Set(), delDocs: new Set() });
+    saved = { texts, hiddenGallery: hidden, extras: finalExtras };
+    extras = finalExtras.map(x => ({ ...x }));
+    Object.assign(pending, { texts: {}, images: {}, adds: [], delStatic: new Set(), delDocs: new Set(), extras: false });
     setEditing(false);
+    renderExtras();
+    Object.entries(texts).forEach(([k, v]) => $$(`[data-edit="${k}"]`).forEach(el => el.textContent = v));
+    updateEmpty();
     modal('Changes saved ✅',
       '<p>Your changes have been saved and will take effect for visitors shortly.</p><p><strong>Please refresh the page after a minute</strong> to see the updated website.</p>',
       [{ label: 'Refresh now', onClick: () => location.reload() }, { label: 'Close', secondary: true }]);
