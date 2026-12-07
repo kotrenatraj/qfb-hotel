@@ -150,9 +150,10 @@ form.addEventListener('submit', async e => {
   const btn = document.getElementById('email-send');
   btn.disabled = true; btn.textContent = 'Sending...'; setStatus('');
   const f = new FormData(form);
-  const payload = Object.fromEntries(f.entries());
+  // First line of the email body (Web3Forms' own intro line can only be changed on a paid plan)
+  const payload = { booking_enquiry: 'A new booking enquiry has been submitted on the QFB Hotel website.', ...Object.fromEntries(f.entries()) };
   payload.access_key = WEB3FORMS_KEY;
-  payload.subject = 'New room enquiry - QFB Hotel website';
+  payload.subject = 'New booking enquiry - QFB Hotel website';
   payload.from_name = 'QFB Hotel Website';
   try {
     const res = await fetch('https://api.web3forms.com/submit', {
