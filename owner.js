@@ -332,19 +332,17 @@ async function signIn() {
     return;
   }
   if (fb?.auth.currentUser) { $('#owner-toolbar')?.scrollIntoView(); return; }
-  modal('Sign in', '<p>Sign in to edit the website.</p>',
-    [{ label: 'Sign in with Google', onClick: async () => {
-      try {
-        await loadFirebase();
-        const provider = new fb.GoogleAuthProvider();
-        provider.setCustomParameters({ login_hint: OWNER_EMAIL, prompt: 'select_account' });
-        await fb.signInWithPopup(fb.auth, provider);
-      } catch (err) {
-        if (err.code !== 'auth/popup-closed-by-user' && err.code !== 'auth/cancelled-popup-request') {
-          modal('Sign-in failed', `<p>${err.code === 'auth/unauthorized-domain' ? 'This website address is not yet allowed. In Firebase: Authentication > Settings > Authorized domains, add kotrenatraj.github.io.' : err.code === 'auth/operation-not-allowed' ? 'Google sign-in is not switched on. In Firebase: Authentication > Sign-in method > Google > Enable.' : 'Please allow pop-ups for this site and try again.'}</p><p class="om-small">${esc(err.code || err.message)}</p>`);
-        }
-      }
-    } }, { label: 'Cancel', secondary: true }]);
+  // Open Google's own account chooser straight away (no extra pop-up, no pre-filled account).
+  try {
+    if (!fb) await loadFirebase();
+    const provider = new fb.GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: 'select_account' });
+    await fb.signInWithPopup(fb.auth, provider);
+  } catch (err) {
+    if (err.code !== 'auth/popup-closed-by-user' && err.code !== 'auth/cancelled-popup-request') {
+      modal('Sign-in failed', `<p>${err.code === 'auth/unauthorized-domain' ? 'This website address is not yet allowed. In Firebase: Authentication > Settings > Authorized domains, add kotrenatraj.github.io.' : err.code === 'auth/operation-not-allowed' ? 'Google sign-in is not switched on. In Firebase: Authentication > Sign-in method > Google > Enable.' : 'Please allow pop-ups for this site and try again.'}</p><p class="om-small">${esc(err.code || err.message)}</p>`);
+    }
+  }
 }
 $$('[data-owner-signin]').forEach(b => b.addEventListener('click', e => {
   e.preventDefault();
