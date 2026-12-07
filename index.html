@@ -35,6 +35,7 @@
       <symbol id="i-spark" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M5.6 18.4l2.8-2.8M15.6 8.4l2.8-2.8"/></g></symbol>
       <symbol id="i-wifi" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.6a10 10 0 0 1 14 0M8.5 16.1a5 5 0 0 1 7 0M2 9a15 15 0 0 1 20 0"/><circle cx="12" cy="20" r="1"/></g></symbol>
       <symbol id="i-power" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M13 2 4 14h7l-1 8 9-12h-7l1-8z"/></symbol>
+      <symbol id="i-user" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></g></symbol>
       <symbol id="i-wa" viewBox="0 0 24 24"><path fill="currentColor" d="M17.5 14.4c-.3-.1-1.8-.9-2-1-.3-.1-.5-.1-.7.1-.2.3-.8 1-.9 1.2-.2.2-.3.2-.6.1-.3-.1-1.3-.5-2.4-1.5-.9-.8-1.5-1.8-1.7-2.1-.2-.3 0-.5.1-.6l.4-.5c.2-.2.2-.3.3-.5.1-.2 0-.4 0-.5l-.9-2.2c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5s1.1 2.9 1.2 3.1c.1.2 2.1 3.2 5.1 4.5 2.5 1 3 .8 3.6.7.6-.1 1.8-.7 2-1.4.2-.7.2-1.3.2-1.4-.1-.2-.3-.3-.6-.4zM12 2a10 10 0 0 0-8.6 15l-1.4 5 5.1-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-3-.2-.3A8.2 8.2 0 1 1 12 20.2z"/></symbol>
       <symbol id="i-map" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 19-9-9 19-2-8-8-2z"/></g></symbol>
     </defs>
@@ -46,6 +47,7 @@
       <span class="topbar-right">
         <a href="tel:+918310516238"><svg class="ic"><use href="#i-phone"/></svg>+91 83105 16238</a>
         <a href="mailto:qfbhotel@gmail.com"><svg class="ic"><use href="#i-mail"/></svg>qfbhotel@gmail.com</a>
+        <button type="button" class="owner-signin" data-owner-signin><svg class="ic"><use href="#i-user"/></svg>Owner Sign-in</button>
       </span>
     </div>
   </div>
@@ -63,6 +65,7 @@
         <li><a href="#gallery">Gallery</a></li>
         <li><a href="#enquiry">Enquiry</a></li>
         <li><a href="#contact">Contact</a></li>
+        <li class="nav-signin"><button type="button" class="owner-signin" data-owner-signin><svg class="ic"><use href="#i-user"/></svg>Owner Sign-in</button></li>
       </ul>
       <button class="nav-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="nav-links">
         <span></span><span></span><span></span>
@@ -73,13 +76,13 @@
   <section class="hero">
     <picture>
       <source media="(max-width: 760px)" srcset="images/hero-mobile.jpg">
-      <img src="images/hero.jpg" alt="QFB Hotel building amid trees" class="hero-bg" fetchpriority="high">
+      <img data-edit-img="hero" src="images/hero.jpg" alt="QFB Hotel building amid trees" class="hero-bg" fetchpriority="high">
     </picture>
     <div class="hero-overlay"></div>
     <div class="hero-content container">
-      <span class="hero-chip"><svg class="ic"><use href="#i-pin"/></svg>Aerospace Park, KIADB</span>
-      <h1>Your calm, comfortable <br>stay in <em>Bengaluru North</em></h1>
-      <p>Spotless rooms, a welcoming restaurant and green surroundings, minutes from the IT Sector and Aerospace Park.</p>
+      <span class="hero-chip"><svg class="ic"><use href="#i-pin"/></svg><span data-edit="hero_chip">Aerospace Park, KIADB</span></span>
+      <h1><span data-edit="hero_title">Your calm, comfortable stay in</span> <em data-edit="hero_title_accent">Bengaluru North</em></h1>
+      <p data-edit="hero_text">Spotless rooms, a welcoming restaurant and green surroundings, minutes from the IT Sector and Aerospace Park.</p>
       <div class="hero-actions">
         <a href="#enquiry" class="btn btn-gold">Send an Enquiry</a>
         <a href="tel:+918310516238" class="btn btn-ghost"><svg class="ic"><use href="#i-phone"/></svg>Call Now</a>
@@ -89,22 +92,22 @@
 
   <div class="container">
     <ul class="quick-facts">
-      <li><svg><use href="#i-wifi"/></svg><div><strong>Free WiFi</strong><span>Across the hotel</span></div></li>
-      <li><svg><use href="#i-car"/></svg><div><strong>Car Parking</strong><span>Covered</span></div></li>
-      <li><svg><use href="#i-power"/></svg><div><strong>Power Backup</strong><span>24 hours</span></div></li>
-      <li><svg><use href="#i-food"/></svg><div><strong>Restaurant</strong><span>Attached</span></div></li>
+      <li><svg><use href="#i-wifi"/></svg><div><strong data-edit="fact1_title">Free WiFi</strong><span data-edit="fact1_text">Across the hotel</span></div></li>
+      <li><svg><use href="#i-car"/></svg><div><strong data-edit="fact2_title">Car Parking</strong><span data-edit="fact2_text">Covered</span></div></li>
+      <li><svg><use href="#i-power"/></svg><div><strong data-edit="fact3_title">Power Backup</strong><span data-edit="fact3_text">24 hours</span></div></li>
+      <li><svg><use href="#i-food"/></svg><div><strong data-edit="fact4_title">Restaurant</strong><span data-edit="fact4_text">Attached</span></div></li>
     </ul>
   </div>
 
   <section class="about section container" id="about">
     <div class="about-media">
-      <img src="images/thumbs/lobby.jpg" alt="Lobby and reception" loading="lazy" width="480" height="360">
-      <img src="images/thumbs/restaurant.jpg" alt="Restaurant dining hall" loading="lazy" width="480" height="360">
+      <img data-edit-img="about_1" src="images/thumbs/lobby.jpg" alt="Lobby and reception" loading="lazy" width="480" height="360">
+      <img data-edit-img="about_2" src="images/thumbs/restaurant.jpg" alt="Restaurant dining hall" loading="lazy" width="480" height="360">
     </div>
     <div class="about-text">
-      <span class="eyebrow">Welcome to QFB</span>
-      <h2>A peaceful stay, thoughtfully kept</h2>
-      <p>QFB Hotel started its operations in 2022. It's inside the Aerospace Park, KIADB, Bengaluru North, and is 12 km from the International Airport, a drive of just 15 to 20 minutes. The hotel has large, spacious rooms of around 320 square feet. Rooms are well ventilated. It's an ideal stay for Aerospace Park visitors and business travellers, and the rooms are well suited for long-duration stays with a homely environment.</p>
+      <span class="eyebrow" data-edit="about_eyebrow">Welcome to QFB</span>
+      <h2 data-edit="about_title">A peaceful stay, thoughtfully kept</h2>
+      <p data-edit="about_text">QFB Hotel started its operations in 2022. It's inside the Aerospace Park, KIADB, Bengaluru North, and is 12 km from the International Airport, a drive of just 15 to 20 minutes. The hotel has large, spacious rooms of around 320 square feet. Rooms are well ventilated. It's an ideal stay for Aerospace Park visitors and business travellers, and the rooms are well suited for long-duration stays with a homely environment.</p>
       <a href="#rooms" class="link-arrow">View our rooms →</a>
     </div>
   </section>
@@ -113,21 +116,21 @@
     <div class="container">
       <div class="section-head">
         <span class="eyebrow">Stay With Us</span>
-        <h2>Our Rooms</h2>
-        <p>Fresh linen, wardrobe, work desk and a tea/coffee kettle in every room.</p>
+        <h2 data-edit="rooms_title">Our Rooms</h2>
+        <p data-edit="rooms_text">Fresh linen, wardrobe, work desk and a tea/coffee kettle in every room.</p>
       </div>
       <article class="room-feature">
         <div class="rf-media">
-          <button class="rf-main" data-full="images/room-deluxe.jpg" aria-label="View room photo"><img src="images/thumbs/room-deluxe.jpg" alt="Standard room with double bed" loading="lazy" width="480" height="360"></button>
+          <button class="rf-main" data-full="images/room-deluxe.jpg" aria-label="View room photo"><img data-edit-img="room_1" src="images/thumbs/room-deluxe.jpg" alt="Standard room with double bed" loading="lazy" width="480" height="360"></button>
           <div class="rf-thumbs">
-            <button data-full="images/room-double.jpg" aria-label="View room photo"><img src="images/thumbs/room-double.jpg" alt="Standard room with wardrobe" loading="lazy" width="480" height="360"></button>
-            <button data-full="images/room-amenities.jpg" aria-label="View room photo"><img src="images/thumbs/room-amenities.jpg" alt="Work desk and kettle" loading="lazy" width="480" height="360"></button>
+            <button data-full="images/room-double.jpg" aria-label="View room photo"><img data-edit-img="room_2" src="images/thumbs/room-double.jpg" alt="Standard room with wardrobe" loading="lazy" width="480" height="360"></button>
+            <button data-full="images/room-amenities.jpg" aria-label="View room photo"><img data-edit-img="room_3" src="images/thumbs/room-amenities.jpg" alt="Work desk and kettle" loading="lazy" width="480" height="360"></button>
           </div>
         </div>
         <div class="rf-body">
-          <h3>Standard Room</h3>
-          <p>Large, well-ventilated rooms of around 320 sq ft, well suited to long stays with a homely feel.</p>
-          <ul class="room-tags"><li>~320 sq ft</li><li>Well ventilated</li><li>Attached bath</li><li>Wardrobe</li><li>Work desk</li><li>Kettle</li></ul>
+          <h3 data-edit="room_name">Standard Room</h3>
+          <p data-edit="room_text">Large, well-ventilated rooms of around 320 sq ft, well suited to long stays with a homely feel.</p>
+          <ul class="room-tags"><li data-edit="room_tag1">~320 sq ft</li><li data-edit="room_tag2">Well ventilated</li><li data-edit="room_tag3">Attached bath</li><li data-edit="room_tag4">Wardrobe</li><li data-edit="room_tag5">Work desk</li><li data-edit="room_tag6">Kettle</li></ul>
           <span class="rf-label">Choose occupancy</span>
           <div class="occ-group" role="radiogroup" aria-label="Occupancy">
             <label class="occ"><input type="radio" name="occ-pick" value="Single occupancy" checked><span><strong>Single</strong>1 guest</span></label>
@@ -143,13 +146,13 @@
   <section class="amenities section container" id="amenities">
     <div class="section-head">
       <span class="eyebrow">Amenities</span>
-      <h2>Everything you need</h2>
+      <h2 data-edit="amenities_title">Everything you need</h2>
     </div>
     <ul class="amenity-grid">
-      <li><svg><use href="#i-wifi"/></svg>Free WiFi</li>
-      <li><svg><use href="#i-car"/></svg>Covered Car Parking</li>
-      <li><svg><use href="#i-power"/></svg>24 Hour Power Backup</li>
-      <li><svg><use href="#i-food"/></svg>Attached Restaurant</li>
+      <li><svg><use href="#i-wifi"/></svg><span data-edit="amenity1">Free WiFi</span></li>
+      <li><svg><use href="#i-car"/></svg><span data-edit="amenity2">Covered Car Parking</span></li>
+      <li><svg><use href="#i-power"/></svg><span data-edit="amenity3">24 Hour Power Backup</span></li>
+      <li><svg><use href="#i-food"/></svg><span data-edit="amenity4">Attached Restaurant</span></li>
     </ul>
   </section>
 
@@ -157,10 +160,10 @@
     <div class="container">
       <div class="section-head">
         <span class="eyebrow">Take a Look</span>
-        <h2>Gallery</h2>
-        <p>Tap any photo to view it larger.</p>
+        <h2 data-edit="gallery_title">Gallery</h2>
+        <p data-edit="gallery_text">Tap any photo to view it larger.</p>
       </div>
-      <div class="gallery-grid">
+      <div class="gallery-grid" id="gallery-grid">
         <button data-full="images/exterior-garden.jpg"><img src="images/thumbs/exterior-garden.jpg" alt="Hotel exterior with garden" loading="lazy" width="480" height="360"></button>
         <button data-full="images/exterior-front.jpg"><img src="images/thumbs/exterior-front.jpg" alt="QFB Hotel front entrance" loading="lazy" width="480" height="360"></button>
         <button data-full="images/reception.jpg"><img src="images/thumbs/reception.jpg" alt="Reception" loading="lazy" width="480" height="360"></button>
@@ -183,13 +186,13 @@
     <div class="container contact-wrap">
       <div class="contact-info">
         <span class="eyebrow light">Get In Touch</span>
-        <h2>Contact &amp; Enquiries</h2>
-        <p class="lead">Call, WhatsApp or send an enquiry for availability, tariffs and long stays.</p>
+        <h2 data-edit="contact_title">Contact &amp; Enquiries</h2>
+        <p class="lead" data-edit="contact_text">Call, WhatsApp or send an enquiry for availability, tariffs and long stays.</p>
         <ul class="contact-list">
-          <li><span class="ci"><svg><use href="#i-pin"/></svg></span><div><strong>Address</strong>Plot 119, Road No. 3, IT Sector, Aerospace Park, KIADB, Bengaluru North, Karnataka 562149</div></li>
+          <li><span class="ci"><svg><use href="#i-pin"/></svg></span><div><strong>Address</strong><span data-edit="address">Plot 119, Road No. 3, IT Sector, Aerospace Park, KIADB, Bengaluru North, Karnataka 562149</span></div></li>
           <li><span class="ci"><svg><use href="#i-phone"/></svg></span><div><strong>Phone</strong><a href="tel:+918310516238">+91 83105 16238</a></div></li>
           <li><span class="ci"><svg><use href="#i-mail"/></svg></span><div><strong>Email</strong><a href="mailto:qfbhotel@gmail.com">qfbhotel@gmail.com</a></div></li>
-          <li><span class="ci"><svg><use href="#i-clock"/></svg></span><div><strong>Front Desk</strong>Open 24 hours</div></li>
+          <li><span class="ci"><svg><use href="#i-clock"/></svg></span><div><strong>Front Desk</strong><span data-edit="front_desk">Open 24 hours</span></div></li>
         </ul>
         <div class="contact-actions">
           <a class="btn btn-gold btn-small" href="https://wa.me/918310516238" target="_blank" rel="noopener"><svg class="ic"><use href="#i-wa"/></svg>WhatsApp</a>
@@ -262,5 +265,6 @@
   </div>
 
   <script src="script.js"></script>
+  <script type="module" src="owner.js"></script>
 </body>
 </html>

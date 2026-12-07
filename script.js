@@ -36,7 +36,9 @@ revealEls.forEach(el => revealObs.observe(el));
 document.getElementById('year').textContent = new Date().getFullYear();
 
 // ---------- Gallery lightbox ----------
-const items = [...document.querySelectorAll('.gallery-grid button, .rf-media button')];
+// Items are looked up on each open, so photos added by the owner are included.
+const LB_SEL = '.gallery-grid button[data-full], .rf-media button[data-full]';
+let items = [];
 const lb = document.getElementById('lightbox');
 const lbImg = lb.querySelector('img');
 let idx = 0;
@@ -48,7 +50,12 @@ const show = i => {
 };
 const openLb = i => { show(i); lb.classList.add('open'); lb.setAttribute('aria-hidden', 'false'); document.body.style.overflow = 'hidden'; };
 const closeLb = () => { lb.classList.remove('open'); lb.setAttribute('aria-hidden', 'true'); document.body.style.overflow = ''; };
-items.forEach((b, i) => b.addEventListener('click', () => openLb(i)));
+document.addEventListener('click', e => {
+  const btn = e.target.closest(LB_SEL);
+  if (!btn || document.body.classList.contains('owner-editing')) return;
+  items = [...document.querySelectorAll(LB_SEL)];
+  openLb(items.indexOf(btn));
+});
 lb.querySelector('.lb-close').onclick = closeLb;
 lb.querySelector('.lb-prev').onclick = e => { e.stopPropagation(); show(idx - 1); };
 lb.querySelector('.lb-next').onclick = e => { e.stopPropagation(); show(idx + 1); };
