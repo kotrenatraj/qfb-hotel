@@ -36,7 +36,7 @@ revealEls.forEach(el => revealObs.observe(el));
 document.getElementById('year').textContent = new Date().getFullYear();
 
 // ---------- Gallery lightbox ----------
-const items = [...document.querySelectorAll('.gallery-grid button')];
+const items = [...document.querySelectorAll('.gallery-grid button, .rf-media button')];
 const lb = document.getElementById('lightbox');
 const lbImg = lb.querySelector('img');
 const lbCap = lb.querySelector('figcaption');
@@ -71,11 +71,12 @@ lb.addEventListener('touchend', e => {
   touchX = null;
 });
 
-// ---------- Room "Enquire" pre-selects the room ----------
+// ---------- Room occupancy picker -> pre-selects form ----------
 const form = document.getElementById('enquiry-form');
-document.querySelectorAll('[data-room]').forEach(btn => btn.addEventListener('click', () => {
-  form.elements.room.value = btn.dataset.room;
-}));
+document.getElementById('room-enquire').addEventListener('click', () => {
+  const picked = document.querySelector('input[name="occ-pick"]:checked');
+  if (picked) form.elements.occupancy.value = picked.value;
+});
 
 // Check-out can't be before check-in
 const today = new Date().toISOString().split('T')[0];
@@ -103,8 +104,8 @@ const enquiryText = () => {
     f.get('email') && `Email: ${f.get('email')}`,
     f.get('checkin') && `Check-in: ${f.get('checkin')}`,
     f.get('checkout') && `Check-out: ${f.get('checkout')}`,
-    `Room: ${f.get('room')}`,
-    f.get('guests') && `Guests: ${f.get('guests')}`,
+    'Room: Standard Room',
+    `Occupancy: ${f.get('occupancy')}`,
     f.get('message') && `Message: ${f.get('message')}`
   ].filter(Boolean).join('\n');
 };

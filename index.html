@@ -104,8 +104,8 @@
     <div class="about-text">
       <span class="eyebrow">Welcome to QFB</span>
       <h2>A peaceful stay, thoughtfully kept</h2>
-      <p>QFB Hotel is a newly built property set amid landscaped gardens in Aerospace Park, Bengaluru North. Bright marble corridors, spacious rooms with solid wood furniture, a warm lobby and a large dining hall make it ideal for business travellers, families and groups.</p>
-      <a href="#rooms" class="link-arrow">Explore our rooms →</a>
+      <p>QFB Hotel started its operations in 2022. It's inside the Aerospace Park, KIADB, Bengaluru North, and is 12 km from the International Airport, a drive of just 15 to 20 minutes. The hotel has large, spacious rooms of around 320 square feet. Rooms are well ventilated. It's an ideal stay for Aerospace Park visitors and business travellers, and the rooms are well suited for long-duration stays with a homely environment.</p>
+      <a href="#rooms" class="link-arrow">View our rooms →</a>
     </div>
   </section>
 
@@ -116,35 +116,27 @@
         <h2>Our Rooms</h2>
         <p>Fresh linen, wardrobe, work desk and a tea/coffee kettle in every room.</p>
       </div>
-      <div class="room-grid">
-        <article class="room-card">
-          <div class="room-img"><img src="images/thumbs/room-deluxe.jpg" alt="Deluxe room with double bed" loading="lazy" width="480" height="360"></div>
-          <div class="room-body">
-            <h3>Deluxe Room</h3>
-            <p>Generous space, a comfortable double bed and plenty of natural light.</p>
-            <ul class="room-tags"><li>Double bed</li><li>Seating</li><li>Attached bath</li></ul>
-            <a href="#contact" class="btn btn-small btn-block" data-room="Deluxe Room">Enquire</a>
+      <article class="room-feature">
+        <div class="rf-media">
+          <button class="rf-main" data-full="images/room-deluxe.jpg" aria-label="View room photo"><img src="images/thumbs/room-deluxe.jpg" alt="Standard room with double bed" loading="lazy" width="480" height="360"></button>
+          <div class="rf-thumbs">
+            <button data-full="images/room-double.jpg" aria-label="View room photo"><img src="images/thumbs/room-double.jpg" alt="Standard room with wardrobe" loading="lazy" width="480" height="360"></button>
+            <button data-full="images/room-amenities.jpg" aria-label="View room photo"><img src="images/thumbs/room-amenities.jpg" alt="Work desk and kettle" loading="lazy" width="480" height="360"></button>
           </div>
-        </article>
-        <article class="room-card">
-          <div class="room-img"><img src="images/thumbs/room-double.jpg" alt="Spacious family room with wardrobe" loading="lazy" width="480" height="360"></div>
-          <div class="room-body">
-            <h3>Family Room</h3>
-            <p>Extra floor space for families or longer stays, with sofa and wardrobe.</p>
-            <ul class="room-tags"><li>Double bed</li><li>Sofa</li><li>Wardrobe</li></ul>
-            <a href="#contact" class="btn btn-small btn-block" data-room="Family Room">Enquire</a>
+        </div>
+        <div class="rf-body">
+          <h3>Standard Room</h3>
+          <p>Large, well-ventilated rooms of around 320 sq ft, well suited to long stays with a homely feel.</p>
+          <ul class="room-tags"><li>~320 sq ft</li><li>Well ventilated</li><li>Attached bath</li><li>Wardrobe</li><li>Work desk</li><li>Kettle</li></ul>
+          <span class="rf-label">Choose occupancy</span>
+          <div class="occ-group" role="radiogroup" aria-label="Occupancy">
+            <label class="occ"><input type="radio" name="occ-pick" value="Single occupancy" checked><span><strong>Single</strong>1 guest</span></label>
+            <label class="occ"><input type="radio" name="occ-pick" value="Double occupancy"><span><strong>Double</strong>2 guests</span></label>
+            <label class="occ"><input type="radio" name="occ-pick" value="Triple occupancy"><span><strong>Triple</strong>3 guests</span></label>
           </div>
-        </article>
-        <article class="room-card">
-          <div class="room-img"><img src="images/thumbs/room-amenities.jpg" alt="Room desk with kettle and wardrobe" loading="lazy" width="480" height="360"></div>
-          <div class="room-body">
-            <h3>Standard Room</h3>
-            <p>Smart, practical comfort for business and short stays at great value.</p>
-            <ul class="room-tags"><li>Work desk</li><li>Kettle</li><li>Wardrobe</li></ul>
-            <a href="#contact" class="btn btn-small btn-block" data-room="Standard Room">Enquire</a>
-          </div>
-        </article>
-      </div>
+          <a href="#contact" class="btn" id="room-enquire">Enquire &amp; Book</a>
+        </div>
+      </article>
     </div>
   </section>
 
@@ -217,17 +209,13 @@
           <label>Check-in<input type="date" name="checkin"></label>
           <label>Check-out<input type="date" name="checkout"></label>
         </div>
-        <div class="form-row">
-          <label>Room
-            <select name="room">
-              <option>Any room</option>
-              <option>Deluxe Room</option>
-              <option>Family Room</option>
-              <option>Standard Room</option>
-            </select>
-          </label>
-          <label>Guests<input type="number" name="guests" min="1" max="50" value="2" inputmode="numeric"></label>
-        </div>
+        <label>Occupancy (Standard Room)
+          <select name="occupancy" required>
+            <option>Single occupancy</option>
+            <option>Double occupancy</option>
+            <option>Triple occupancy</option>
+          </select>
+        </label>
         <label>Message<textarea name="message" rows="3" placeholder="Any special requests..."></textarea></label>
         <button type="submit" class="btn btn-block" id="email-send">Send Enquiry</button>
         <button type="button" class="btn btn-wa btn-block" id="wa-send"><svg class="ic"><use href="#i-wa"/></svg>Send on WhatsApp</button>
