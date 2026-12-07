@@ -801,3 +801,7 @@ body.owner-editing .custom-section { padding-top: 2.4rem !important; }
   .stay .n-val { padding: 0 .2rem; font-size: .82rem; white-space: nowrap; }
   .contact-form select { min-width: 0; width: 190px; min-height: 36px; font-size: 14px; padding: .3rem 1.8rem .3rem .6rem; }
 }
+
+/* Single text typeface: Inter for all non-title text; titles keep Playfair */
+input, select, textarea, button, .btn, label, small, .om-small, .calc-words, .fe-words, .tc-price, .occ-price { font-family: "Inter", system-ui, -apple-system, sans-serif; }
+.calc-words, .fe-words, body.owner-editing .is-empty::before { font-style: normal; }
