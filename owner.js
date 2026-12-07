@@ -355,7 +355,7 @@ document.addEventListener('input', e => {
   if (!val) el.textContent = '';
   updateEmpty();
   if (el.tagName === 'H2') updateSectionLabels();
-  if (el.closest('.custom-section, .tariffs')) updateTariffs();
+  if (el.closest('.custom-section, .tariff-grid')) updateTariffs();
   refreshToolbar();
 });
 document.addEventListener('keydown', e => {

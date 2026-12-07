@@ -76,12 +76,7 @@ lb.addEventListener('touchend', e => {
   touchX = null;
 });
 
-// ---------- Room occupancy picker -> pre-selects form ----------
 const form = document.getElementById('enquiry-form');
-document.getElementById('room-enquire').addEventListener('click', () => {
-  const picked = document.querySelector('input[name="occ-pick"]:checked');
-  if (picked) form.elements.occupancy.value = picked.value;
-});
 
 // Guest rows follow occupancy (1, 2 or 3 guests)
 const guestRows = document.getElementById('guest-rows');
@@ -101,7 +96,6 @@ const renderGuests = () => {
   }
 };
 form.elements.occupancy.addEventListener('change', renderGuests);
-document.getElementById('room-enquire').addEventListener('click', renderGuests);
 renderGuests();
 
 // Check-out can't be before check-in
@@ -141,11 +135,13 @@ const sendWhatsApp = () => window.open(`https://wa.me/918310516238?text=${encode
 
 document.getElementById('wa-send').addEventListener('click', () => {
   if (!form.reportValidity()) return;
+  if (window.qfbDatesMissing && window.qfbDatesMissing()) return;
   sendWhatsApp();
 });
 
 form.addEventListener('submit', async e => {
   e.preventDefault();
+  if (window.qfbDatesMissing && window.qfbDatesMissing()) return;
   if (!WEB3FORMS_KEY) {
     sendWhatsApp();
     setStatus('Opening WhatsApp with your enquiry. Just press send there.', 'ok');
@@ -231,8 +227,8 @@ function selectOcc(o) {
     c.classList.toggle('selected', on);
     c.setAttribute('aria-checked', on);
   });
-  document.querySelectorAll('input[name="occ-pick"]').forEach(r => { if (r.value.toLowerCase().startsWith(o)) r.checked = true; });
   updateRoomPrices();
+  updateStay();
 }
 
 function updateRoomPrices() {
@@ -253,7 +249,7 @@ function updateRoomPrices() {
     sec.classList.toggle('legacy-tariff', /tariff/i.test(sec.querySelector('h2')?.textContent || ''));
   });
 }
-window.qfbUpdateTariffs = updateRoomPrices;
+
 
 document.querySelectorAll('.tariff-card').forEach(card => {
   card.addEventListener('click', () => { if (!document.body.classList.contains('owner-editing')) selectOcc(card.dataset.occ); });
@@ -262,13 +258,11 @@ document.querySelectorAll('.tariff-card').forEach(card => {
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selectOcc(card.dataset.occ); }
   });
 });
-document.addEventListener('change', e => {
-  if (e.target.name === 'occ-pick') { selectedOcc = e.target.value.split(' ')[0].toLowerCase(); selectOcc(selectedOcc); }
-});
 document.querySelectorAll('.n-btn').forEach(b => b.addEventListener('click', () => {
   nights = Math.min(90, Math.max(1, nights + Number(b.dataset.n)));
   document.getElementById('nights').textContent = nights;
   document.getElementById('nights-label').textContent = nights === 1 ? 'night' : 'nights';
+  updateStay();
 }));
 
 // ---------- Live tariff + total inside the enquiry form ----------
@@ -320,7 +314,9 @@ document.getElementById('calc-total').addEventListener('click', () => {
   const base = r.rate * nights;
   const gst = Math.round(base * r.gst) / 100;
   const grand = base + gst;
-  document.getElementById('calc-sub').textContent = `${OCC_NAME[selectedOcc]} · ${nights} ${nights === 1 ? 'night' : 'nights'} × ${inr(r.rate)}`;
+  const ci = stayIn.value;
+  const dates = ci ? ` · ${niceDate(ci)} to ${niceDate(addDays(ci, nights))}` : '';
+  document.getElementById('calc-sub').textContent = `${OCC_NAME[selectedOcc]} · ${nights} ${nights === 1 ? 'night' : 'nights'} × ${inr(r.rate)}${dates}`;
   document.getElementById('calc-base').textContent = inr(base, base % 1 !== 0);
   document.getElementById('calc-base-words').textContent = inWords(base);
   document.getElementById('calc-gst-label').textContent = `GST (${r.gst}%)`;
@@ -332,22 +328,69 @@ document.getElementById('calc-total').addEventListener('click', () => {
 });
 calcModal.addEventListener('click', e => { if (e.target === calcModal || e.target.closest('.calc-close, .calc-close-btn')) closeCalc(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && calcModal.classList.contains('open')) closeCalc(); });
-document.getElementById('calc-enquire').addEventListener('click', e => {
+// ---------- One stay picker (check-in date + nights) shared by Rooms, the pop-up and the form ----------
+const stayIn = document.getElementById('stay-checkin');
+const staySummary = document.getElementById('stay-summary');
+const addDays = (iso, n) => { const d = new Date(iso + 'T00:00:00'); d.setDate(d.getDate() + n); return isoDate(d); };
+const niceDate = iso => new Date(iso + 'T00:00:00').toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
+stayIn.min = isoDate(new Date());
+
+function updateStay() {
+  const r = getTariffs()[selectedOcc];
+  staySummary.classList.remove('warn');
+  if (!stayIn.value) {
+    staySummary.textContent = 'Select your check-in date to see the check-out date and total.';
+    return;
+  }
+  const base = r.rate * nights, grand = base + Math.round(base * r.gst) / 100;
+  staySummary.innerHTML = '';
+  staySummary.append(`${niceDate(stayIn.value)} → ${niceDate(addDays(stayIn.value, nights))} · ${nights} ${nights === 1 ? 'night' : 'nights'} · `);
+  const t = document.createElement('strong'); t.textContent = `Total ${inr(grand, grand % 1 !== 0)} incl. GST`; staySummary.appendChild(t);
+}
+stayIn.addEventListener('change', updateStay);
+document.getElementById('stay-clear').addEventListener('click', () => { stayIn.value = ''; updateStay(); });
+
+function askForDate() {
+  document.getElementById('rooms').scrollIntoView({ behavior: 'smooth' });
+  staySummary.textContent = 'Please select your check-in date first.';
+  staySummary.classList.add('warn');
+  setTimeout(() => { stayIn.focus(); try { stayIn.showPicker(); } catch (e) {} }, 600);
+}
+
+function sendStayToForm(e) {
   e.preventDefault();
   closeCalc();
-  // Carry everything from the pop-up into the form: occupancy, dates for the chosen nights
+  if (!stayIn.value) { askForDate(); return; }
   form.elements.occupancy.value = OCC_NAME[selectedOcc].replace('Occupancy', 'occupancy');
   form.elements.occupancy.dispatchEvent(new Event('change'));
-  const today = isoDate(new Date());
-  const start = form.elements.checkin.value && form.elements.checkin.value >= today ? form.elements.checkin.value : today;
-  const end = new Date(start); end.setDate(end.getDate() + nights);
-  form.elements.checkin.value = start;
-  form.elements.checkout.min = start;
-  form.elements.checkout.value = isoDate(end);
+  form.elements.checkin.value = stayIn.value;
+  form.elements.checkout.min = stayIn.value;
+  form.elements.checkout.value = addDays(stayIn.value, nights);
   updateEstimate();
   document.getElementById('enquiry').scrollIntoView({ behavior: 'smooth' });
   setTimeout(() => form.elements.name.focus({ preventScroll: true }), 700);
+}
+document.getElementById('calc-enquire').addEventListener('click', sendStayToForm);
+document.getElementById('room-enquire').addEventListener('click', sendStayToForm);
+
+// Form: Clear dates button, never remember old dates, and ask for dates if missing
+document.getElementById('clear-dates').addEventListener('click', () => {
+  form.elements.checkin.value = ''; form.elements.checkout.value = '';
+  form.elements.checkout.min = isoDate(new Date());
+  updateEstimate();
 });
-// Room card "Send an Enquiry" also refreshes the estimate
-document.getElementById('room-enquire').addEventListener('click', () => setTimeout(updateEstimate, 0));
+function clearRememberedDates() {
+  [form.elements.checkin, form.elements.checkout, stayIn].forEach(i => { i.value = ''; });
+  updateEstimate(); updateStay();
+}
+window.addEventListener('pageshow', clearRememberedDates);
+function datesMissing() {
+  if (form.elements.checkin.value && form.elements.checkout.value) return false;
+  setStatus('Please select your check-in and check-out dates.', 'err');
+  (form.elements.checkin.value ? form.elements.checkout : form.elements.checkin).focus();
+  return true;
+}
+window.qfbDatesMissing = datesMissing;
+updateStay();
 updateRoomPrices();
+window.qfbUpdateTariffs = () => { updateRoomPrices(); updateStay(); };

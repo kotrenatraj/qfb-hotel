@@ -599,3 +599,32 @@ body.owner-editing .tariff-card .tc-price .num { min-width: 4em; }
   body.owner-editing .tariff-card { grid-template-columns: minmax(0,1fr); grid-template-areas: "name" "price" "gst" "per"; text-align: left; gap: .3rem; }
   body.owner-editing .tariff-card .tc-price, body.owner-editing .tariff-card .tc-gst { text-align: left; }
 }
+
+/* ================= Rooms: tariffs + stay picker merged ================= */
+.rf-body .tariff-grid { max-width: none; margin: .2rem 0 1rem; gap: .6rem; }
+.rf-body .tariff-card { padding: .8rem .6rem; box-shadow: none; }
+.rf-body .tc-price { font-size: 1.35rem; }
+.rf-body .tc-name { font-size: .68rem; }
+.stay { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .8rem; margin-bottom: .6rem; }
+.stay-field .rf-label { display: block; margin: 0 0 .35rem; }
+.date-wrap { display: flex; gap: .4rem; }
+.date-wrap input { flex: 1; min-width: 0; font: inherit; font-size: 16px; padding: .55rem .7rem; border: 1.5px solid var(--line); border-radius: 10px; background: #fff; min-height: 44px; }
+.date-wrap input:focus { outline: 2px solid var(--gold); border-color: transparent; }
+.clear-btn, .clear-dates { border: 1.5px solid var(--line); background: #fff; color: var(--maroon); border-radius: 10px; padding: 0 .8rem; font: inherit; font-size: .8rem; font-weight: 600; cursor: pointer; min-height: 44px; }
+.clear-btn:hover, .clear-dates:hover { background: var(--sand); }
+.clear-dates { justify-self: start; min-height: 34px; margin-top: -.4rem; border-radius: 999px; }
+.stay .nights { width: 100%; justify-content: space-between; }
+.stay-summary { font-size: .9rem; color: var(--muted); margin: .2rem 0 1rem !important; min-height: 1.4em; }
+.stay-summary strong { color: var(--maroon); }
+.stay-summary.warn { color: #b3261e; font-weight: 600; }
+.stay-actions { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
+.stay-actions .btn { width: 100%; white-space: nowrap; }
+.btn-outline-dark { background: #fff; color: var(--maroon); }
+.btn-outline-dark:hover { background: var(--sand); color: var(--maroon); }
+.tariff-calc { display: none !important; }
+@media (max-width: 760px) {
+  .rf-body .tariff-card { padding: .7rem .9rem; }
+  .stay { grid-template-columns: minmax(0, 1fr); gap: .7rem; }
+  .stay-actions { grid-template-columns: 1fr; }
+}
+.n-btn, .clear-btn, .tariff-card { -webkit-tap-highlight-color: transparent; }

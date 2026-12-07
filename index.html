@@ -15,7 +15,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="preload" as="image" href="images/hero-mobile.jpg" media="(max-width: 760px)">
   <link rel="preload" as="image" href="images/hero.jpg" media="(min-width: 761px)">
-  <link rel="stylesheet" href="styles.css?v=202612071521">
+  <link rel="stylesheet" href="styles.css?v=202612071540">
 </head>
 <body>
 
@@ -135,54 +135,52 @@
           <p data-edit="room_text">Large, well-ventilated rooms of around 320 sq ft, well suited to long stays with a homely feel.</p>
           <div class="extra-slot" data-slot="room"></div>
           <ul class="room-tags" data-slot="room_tags"><li data-edit="room_tag1">~320 sq ft</li><li data-edit="room_tag2">Well ventilated</li><li data-edit="room_tag3">Attached bath</li><li data-edit="room_tag4">Wardrobe</li><li data-edit="room_tag5">Work desk</li><li data-edit="room_tag6">Kettle</li></ul>
-          <span class="rf-label">Choose occupancy</span>
-          <div class="occ-group" role="radiogroup" aria-label="Occupancy">
-            <label class="occ"><input type="radio" name="occ-pick" value="Single occupancy" checked><span><strong>Single</strong>1 guest</span></label>
-            <label class="occ"><input type="radio" name="occ-pick" value="Double occupancy"><span><strong>Double</strong>2 guests</span></label>
-            <label class="occ"><input type="radio" name="occ-pick" value="Triple occupancy"><span><strong>Triple</strong>3 guests</span></label>
+          <span id="tariffs" class="anchor"></span>
+          <span class="rf-label">Choose occupancy &amp; tariff</span>
+          <div class="tariff-grid" role="radiogroup" aria-label="Occupancy">
+            <div class="tariff-card selected" role="radio" tabindex="0" aria-checked="true" data-occ="single">
+              <span class="tc-name">Single Occupancy Tariff</span>
+              <span class="tc-price">₹<span class="num" data-edit="tariff_single" inputmode="numeric">2250</span></span>
+              <span class="tc-gst">+ <span class="num" data-edit="gst_single" inputmode="decimal">5</span>% GST</span>
+              <span class="tc-per">per night</span>
+            </div>
+            <div class="tariff-card" role="radio" tabindex="0" aria-checked="false" data-occ="double">
+              <span class="tc-name">Double Occupancy Tariff</span>
+              <span class="tc-price">₹<span class="num" data-edit="tariff_double" inputmode="numeric">2500</span></span>
+              <span class="tc-gst">+ <span class="num" data-edit="gst_double" inputmode="decimal">5</span>% GST</span>
+              <span class="tc-per">per night</span>
+            </div>
+            <div class="tariff-card" role="radio" tabindex="0" aria-checked="false" data-occ="triple">
+              <span class="tc-name">Triple Occupancy Tariff</span>
+              <span class="tc-price">₹<span class="num" data-edit="tariff_triple" inputmode="numeric">3250</span></span>
+              <span class="tc-gst">+ <span class="num" data-edit="gst_triple" inputmode="decimal">5</span>% GST</span>
+              <span class="tc-per">per night</span>
+            </div>
           </div>
-          <a href="#enquiry" class="btn" id="room-enquire">Send an Enquiry</a>
+          <div class="stay">
+            <div class="stay-field">
+              <span class="rf-label">Check-in date</span>
+              <div class="date-wrap">
+                <input type="date" id="stay-checkin" autocomplete="off" aria-label="Check-in date">
+                <button type="button" class="clear-btn" id="stay-clear">Clear</button>
+              </div>
+            </div>
+            <div class="stay-field">
+              <span class="rf-label">Nights</span>
+              <div class="nights" role="group" aria-label="Number of nights">
+                <button type="button" class="n-btn" data-n="-1" aria-label="One night less">−</button>
+                <span class="n-val"><output id="nights">1</output> <span id="nights-label">night</span></span>
+                <button type="button" class="n-btn" data-n="1" aria-label="One night more">+</button>
+              </div>
+            </div>
+          </div>
+          <p class="stay-summary" id="stay-summary" aria-live="polite"></p>
+          <div class="stay-actions">
+            <button type="button" class="btn btn-outline-dark" id="calc-total">Calculate Total</button>
+            <a href="#enquiry" class="btn" id="room-enquire">Send an Enquiry</a>
+          </div>
         </div>
       </article>
-    </div>
-  </section>
-
-  <section class="tariffs section" id="tariffs">
-    <div class="container">
-      <div class="section-head">
-        <span class="eyebrow">Room Tariffs</span>
-        <h2 data-edit="tariffs_title">Tariffs</h2>
-        <p data-edit="tariffs_text">Standard Room, per night. Pick an occupancy and the number of nights to see your total.</p>
-      </div>
-      <div class="tariff-grid" role="radiogroup" aria-label="Occupancy">
-        <div class="tariff-card selected" role="radio" tabindex="0" aria-checked="true" data-occ="single">
-          <span class="tc-name">Single Occupancy Tariff</span>
-          <span class="tc-price">₹<span class="num" data-edit="tariff_single" inputmode="numeric">2250</span></span>
-          <span class="tc-gst">+ <span class="num" data-edit="gst_single" inputmode="decimal">5</span>% GST</span>
-          <span class="tc-per">per night</span>
-        </div>
-        <div class="tariff-card" role="radio" tabindex="0" aria-checked="false" data-occ="double">
-          <span class="tc-name">Double Occupancy Tariff</span>
-          <span class="tc-price">₹<span class="num" data-edit="tariff_double" inputmode="numeric">2500</span></span>
-          <span class="tc-gst">+ <span class="num" data-edit="gst_double" inputmode="decimal">5</span>% GST</span>
-          <span class="tc-per">per night</span>
-        </div>
-        <div class="tariff-card" role="radio" tabindex="0" aria-checked="false" data-occ="triple">
-          <span class="tc-name">Triple Occupancy Tariff</span>
-          <span class="tc-price">₹<span class="num" data-edit="tariff_triple" inputmode="numeric">3250</span></span>
-          <span class="tc-gst">+ <span class="num" data-edit="gst_triple" inputmode="decimal">5</span>% GST</span>
-          <span class="tc-per">per night</span>
-        </div>
-      </div>
-      <div class="tariff-calc">
-        <span class="rf-label">Duration</span>
-        <div class="nights" role="group" aria-label="Number of nights">
-          <button type="button" class="n-btn" data-n="-1" aria-label="One night less">−</button>
-          <span class="n-val"><output id="nights">1</output> <span id="nights-label">night</span></span>
-          <button type="button" class="n-btn" data-n="1" aria-label="One night more">+</button>
-        </div>
-        <button type="button" class="btn" id="calc-total">Calculate Total</button>
-      </div>
     </div>
   </section>
 
@@ -246,7 +244,7 @@
         </div>
       </div>
 
-      <form class="contact-form" id="enquiry-form">
+      <form class="contact-form" id="enquiry-form" autocomplete="off">
         <span id="enquiry" class="anchor"></span>
         <h3>Send an Enquiry</h3>
         <input type="checkbox" name="botcheck" class="hp" tabindex="-1" autocomplete="off">
@@ -256,9 +254,10 @@
         </div>
         <label>Your Email<input type="email" name="email" required autocomplete="email" inputmode="email"></label>
         <div class="form-row">
-          <label>Check-in<input type="date" name="checkin"></label>
-          <label>Check-out<input type="date" name="checkout"></label>
+          <label>Check-in<input type="date" name="checkin" autocomplete="off"></label>
+          <label>Check-out<input type="date" name="checkout" autocomplete="off"></label>
         </div>
+        <button type="button" class="clear-dates" id="clear-dates">Clear dates</button>
         <label>Occupancy (Standard Room)
           <select name="occupancy" required>
             <option>Single occupancy</option>
@@ -329,7 +328,7 @@
     <button class="lb-next" aria-label="Next photo">&#8250;</button>
   </div>
 
-  <script src="script.js?v=202612071521"></script>
-  <script type="module" src="owner.js?v=202612071521"></script>
+  <script src="script.js?v=202612071540"></script>
+  <script type="module" src="owner.js?v=202612071540"></script>
 </body>
 </html>
