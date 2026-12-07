@@ -210,8 +210,9 @@
         <input type="checkbox" name="botcheck" class="hp" tabindex="-1" autocomplete="off">
         <div class="form-row">
           <label>Name<input type="text" name="name" required autocomplete="name"></label>
-          <label>Phone<input type="tel" name="phone" required autocomplete="tel" inputmode="tel"></label>
+          <label>Phone<input type="tel" name="phone" required autocomplete="tel" inputmode="tel" pattern="[0-9+()\-\s]{7,}" title="Please enter a valid phone number"></label>
         </div>
+        <label>Email<input type="email" name="email" required autocomplete="email" inputmode="email"></label>
         <div class="form-row">
           <label>Check-in<input type="date" name="checkin"></label>
           <label>Check-out<input type="date" name="checkout"></label>

@@ -100,6 +100,7 @@ const enquiryText = () => {
     'Hello QFB Hotel, I would like to enquire about a room.',
     f.get('name') && `Name: ${f.get('name')}`,
     f.get('phone') && `Phone: ${f.get('phone')}`,
+    f.get('email') && `Email: ${f.get('email')}`,
     f.get('checkin') && `Check-in: ${f.get('checkin')}`,
     f.get('checkout') && `Check-out: ${f.get('checkout')}`,
     `Room: ${f.get('room')}`,
