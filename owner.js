@@ -316,16 +316,23 @@ function buildToolbar(user) {
 function confirmDiscard() { return window.confirm('You have unsaved changes. Leave without saving?'); }
 
 // Text edits
+const isMultiline = el => el.tagName === 'P';
 document.addEventListener('input', e => {
   const el = e.target.closest?.('[data-edit]');
   if (!el || !editing) return;
-  pending.texts[el.dataset.edit] = el.textContent.trim();
-  if (!el.textContent.trim()) el.textContent = '';
+  // Paragraphs keep line breaks (one place/item per line); titles and tags stay single-line.
+  const val = (isMultiline(el) ? el.innerText : el.textContent).replace(/\u00a0/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
+  pending.texts[el.dataset.edit] = val;
+  if (!val) el.textContent = '';
   updateEmpty();
   refreshToolbar();
 });
 document.addEventListener('keydown', e => {
-  if (editing && e.key === 'Enter' && e.target.closest?.('[data-edit]')) { e.preventDefault(); e.target.blur(); }
+  const el = editing && e.key === 'Enter' && e.target.closest?.('[data-edit]');
+  if (!el) return;
+  e.preventDefault();
+  if (isMultiline(el)) document.execCommand('insertLineBreak');   // new line inside the paragraph
+  // single-line fields (titles, tags): Enter does nothing, so typing continues in the same box
 });
 document.addEventListener('paste', e => {
   const el = e.target.closest?.('[data-edit]');

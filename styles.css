@@ -477,3 +477,6 @@ body.owner-editing .all-empty { display: revert !important; opacity: .6; }
 [data-slot="sections"] { text-align: center; }
 [data-slot="sections"] > .add-btn { margin: 1rem auto; }
 body.owner-editing [data-placeholder].is-empty::before { content: attr(data-placeholder); }
+
+/* Paragraph text keeps the owner's line breaks */
+p[data-edit] { white-space: pre-line; }
