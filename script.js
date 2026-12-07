@@ -89,7 +89,7 @@ form.elements.checkin.addEventListener('change', () => {
 // ---------- Enquiry form ----------
 // Paste the Web3Forms access key for qfbhotel@gmail.com here (get one free at https://web3forms.com).
 // While it is empty, "Send Enquiry" sends the details on WhatsApp instead, so no enquiry is lost.
-const WEB3FORMS_KEY = '';
+const WEB3FORMS_KEY = 'dc3e5f78-1977-4621-87a2-dc470ba55bfb';
 
 const statusEl = document.getElementById('form-status');
 const setStatus = (msg, cls) => { statusEl.textContent = msg; statusEl.className = 'form-status ' + (cls || ''); };
