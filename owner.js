@@ -77,6 +77,16 @@ async function loadFirebase() {
   return fb;
 }
 
+// ---------- Empty text: hide it (and its list row if everything in the row is empty) ----------
+function updateEmpty() {
+  $$('[data-edit]').forEach(el => el.classList.toggle('is-empty', el.textContent.trim() === ''));
+  $$('li').forEach(li => {
+    if (li.matches('[data-edit]')) return;
+    const eds = $$('[data-edit]', li);
+    li.classList.toggle('all-empty', eds.length > 0 && eds.every(el => el.classList.contains('is-empty')));
+  });
+}
+
 // ---------- Apply saved content for every visitor ----------
 function setImage(key, full, thumb) {
   $$(`[data-edit-img="${key}"]`).forEach(img => {
@@ -116,6 +126,7 @@ async function loadContent() {
     saved.hiddenGallery = d.hiddenGallery || [];
   }
   Object.entries(saved.texts).forEach(([k, v]) => $$(`[data-edit="${k}"]`).forEach(el => el.textContent = v));
+  updateEmpty();
   imgSnap.forEach(s => { const d = s.data(); setImage(s.id, d.full, d.thumb); });
 
   const grid = $('#gallery-grid');
@@ -188,6 +199,7 @@ function setEditing(on) {
     else el.removeAttribute('contenteditable');
   });
   if (on) addDeleteBadges(); else $$('.g-del').forEach(x => x.remove());
+  updateEmpty();
   if (on) toast('Tap any text to change it. Tap a photo to replace it.');
   refreshToolbar();
 }
@@ -197,8 +209,7 @@ function buildToolbar(user) {
   const bar = document.createElement('div');
   bar.id = 'owner-toolbar';
   bar.innerHTML = `
-    <span class="ot-who" title="${esc(user.email)}">Owner</span>
-    <button type="button" id="ot-edit" class="ot-btn">Edit page</button>
+        <button type="button" id="ot-edit" class="ot-btn">Edit page</button>
     <button type="button" id="ot-add" class="ot-btn">+ Photos</button>
     <button type="button" id="ot-save" class="ot-btn ot-primary" disabled>Save changes</button>
     <button type="button" id="ot-out" class="ot-btn ot-ghost">Sign out</button>`;
@@ -211,7 +222,7 @@ function buildToolbar(user) {
     if (pendingCount() && !confirmDiscard()) return;
     await fb.signOut(fb.auth); location.reload();
   };
-  $$('[data-owner-signin]').forEach(b => b.innerHTML = '<svg class="ic"><use href="#i-user"/></svg>Owner: signed in');
+  $$('[data-owner-signin]').forEach(b => b.innerHTML = '<svg class="ic"><use href="#i-user"/></svg>Signed in');
 }
 function confirmDiscard() { return window.confirm('You have unsaved changes. Leave without saving?'); }
 
@@ -220,6 +231,8 @@ document.addEventListener('input', e => {
   const el = e.target.closest?.('[data-edit]');
   if (!el || !editing) return;
   pending.texts[el.dataset.edit] = el.textContent.trim();
+  if (!el.textContent.trim()) el.textContent = '';
+  updateEmpty();
   refreshToolbar();
 });
 document.addEventListener('keydown', e => {
@@ -315,11 +328,11 @@ window.addEventListener('beforeunload', e => { if (pendingCount()) { e.preventDe
 // ---------- Sign-in ----------
 async function signIn() {
   if (!FIREBASE_CONFIG) {
-    modal('Owner sign-in', '<p>Owner sign-in is being set up and will be available soon.</p>');
+    modal('Sign in', '<p>Sign-in will be available soon.</p>');
     return;
   }
   if (fb?.auth.currentUser) { $('#owner-toolbar')?.scrollIntoView(); return; }
-  modal('Owner sign-in', `<p>Sign-in is only for the hotel owner (<strong>${OWNER_EMAIL}</strong>).</p>`,
+  modal('Sign in', '<p>Sign in to edit the website.</p>',
     [{ label: 'Sign in with Google', onClick: async () => {
       try {
         await loadFirebase();
@@ -350,7 +363,7 @@ $$('[data-owner-signin]').forEach(b => b.addEventListener('click', e => {
     if (!user) return;
     if (user.email?.toLowerCase() !== OWNER_EMAIL || !user.emailVerified) {
       await fb.signOut(fb.auth);
-      modal('Access denied', `<p>Sign-in is only allowed for the hotel owner (<strong>${OWNER_EMAIL}</strong>).</p>`);
+      modal('Access denied', '<p>This account is not allowed to edit this website.</p>');
       return;
     }
     if (!$('#owner-toolbar')) { buildToolbar(user); toast('Welcome! Tap "Edit page" to make changes.'); }

@@ -454,3 +454,10 @@ body.owner-editing .hero-content { z-index: 2; }
   .ot-who { display: none; }
   .ot-btn { font-size: .74rem; padding: .5rem .7rem; }
 }
+
+/* Empty text is hidden on the website; while editing it shows as a small placeholder */
+.is-empty, .all-empty { display: none !important; }
+body.owner-editing .is-empty { display: inline-block !important; min-width: 7rem; min-height: 1.2em; opacity: .7; }
+body.owner-editing .is-empty::before { content: "(empty, hidden)"; font-size: .7rem; font-style: italic; color: var(--gold-dark); pointer-events: none; }
+body.owner-editing .is-empty:focus::before { content: ""; }
+body.owner-editing .all-empty { display: revert !important; opacity: .6; }
