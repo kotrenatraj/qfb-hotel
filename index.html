@@ -15,7 +15,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="preload" as="image" href="images/hero-mobile.jpg" media="(max-width: 760px)">
   <link rel="preload" as="image" href="images/hero.jpg" media="(min-width: 761px)">
-  <link rel="stylesheet" href="styles.css?v=202612071830">
+  <link rel="stylesheet" href="styles.css?v=202612071840">
 </head>
 <body>
 
@@ -63,9 +63,9 @@
         <li><a href="#about">About</a></li>
         <li><a href="#rooms">Rooms</a></li>
         <li><a href="#tariffs">Tariffs</a></li>
-        <li><a href="#gallery">Gallery</a></li>
         <li><a href="#enquiry">Enquiry</a></li>
         <li><a href="#contact">Contact</a></li>
+        <li><a href="#gallery">Gallery</a></li>
         <li class="nav-signin"><button type="button" class="owner-signin" data-owner-signin><svg class="ic"><use href="#i-user"/></svg>Sign in</button></li>
       </ul>
       <button class="nav-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="nav-links">
@@ -183,34 +183,6 @@
     </div>
   </section>
 
-  <section class="gallery section" id="gallery">
-    <div class="container">
-      <div class="section-head">
-        <span class="eyebrow">Take a Look</span>
-        <h2 data-edit="gallery_title">Gallery</h2>
-        <p data-edit="gallery_text">Tap any photo to view it larger.</p>
-      </div>
-      <div class="gallery-grid" id="gallery-grid">
-        <button data-full="images/exterior-garden.jpg"><img src="images/thumbs/exterior-garden.jpg" alt="Hotel exterior with garden" loading="lazy" width="480" height="360"></button>
-        <button data-full="images/exterior-front.jpg"><img src="images/thumbs/exterior-front.jpg" alt="QFB Hotel front entrance" loading="lazy" width="480" height="360"></button>
-        <button data-full="images/reception.jpg"><img src="images/thumbs/reception.jpg" alt="Reception" loading="lazy" width="480" height="360"></button>
-        <button data-full="images/lobby.jpg"><img src="images/thumbs/lobby.jpg" alt="Lobby" loading="lazy" width="480" height="360"></button>
-        <button data-full="images/restaurant.jpg"><img src="images/thumbs/restaurant.jpg" alt="Restaurant dining hall" loading="lazy" width="480" height="360"></button>
-        <button data-full="images/room-deluxe.jpg"><img src="images/thumbs/room-deluxe.jpg" alt="Deluxe room" loading="lazy" width="480" height="360"></button>
-        <button data-full="images/room-double.jpg"><img src="images/thumbs/room-double.jpg" alt="Family room" loading="lazy" width="480" height="360"></button>
-        <button data-full="images/room-amenities.jpg"><img src="images/thumbs/room-amenities.jpg" alt="In-room amenities" loading="lazy" width="480" height="360"></button>
-        <button data-full="images/corridor-2.jpg"><img src="images/thumbs/corridor-2.jpg" alt="Marble corridor" loading="lazy" width="480" height="360"></button>
-        <button data-full="images/corridor.jpg"><img src="images/thumbs/corridor.jpg" alt="Hallway" loading="lazy" width="480" height="360"></button>
-        <button data-full="images/garden.jpg"><img src="images/thumbs/garden.jpg" alt="Garden pathway" loading="lazy" width="480" height="360"></button>
-        <button data-full="images/garden-parking.jpg"><img src="images/thumbs/garden-parking.jpg" alt="Garden and open parking" loading="lazy" width="480" height="360"></button>
-        <button data-full="images/parking.jpg"><img src="images/thumbs/parking.jpg" alt="Covered parking" loading="lazy" width="480" height="360"></button>
-        <button data-full="images/parking-2.jpg"><img src="images/thumbs/parking-2.jpg" alt="Covered parking area" loading="lazy" width="480" height="360"></button>
-      </div>
-    </div>
-  </section>
-
-  <div data-slot="sections"></div>
-
   <section class="section enquiry-sec" aria-label="Send an Enquiry">
     <div class="container enquiry-wrap">
       <form class="contact-form" id="enquiry-form" autocomplete="off">
@@ -273,13 +245,41 @@
     </div>
   </section>
 
+  <section class="gallery section" id="gallery">
+    <div class="container">
+      <div class="section-head">
+        <span class="eyebrow">Take a Look</span>
+        <h2 data-edit="gallery_title">Gallery</h2>
+        <p data-edit="gallery_text">Tap any photo to view it larger.</p>
+      </div>
+      <div class="gallery-grid" id="gallery-grid">
+        <button data-full="images/exterior-garden.jpg"><img src="images/thumbs/exterior-garden.jpg" alt="Hotel exterior with garden" loading="lazy" width="480" height="360"></button>
+        <button data-full="images/exterior-front.jpg"><img src="images/thumbs/exterior-front.jpg" alt="QFB Hotel front entrance" loading="lazy" width="480" height="360"></button>
+        <button data-full="images/reception.jpg"><img src="images/thumbs/reception.jpg" alt="Reception" loading="lazy" width="480" height="360"></button>
+        <button data-full="images/lobby.jpg"><img src="images/thumbs/lobby.jpg" alt="Lobby" loading="lazy" width="480" height="360"></button>
+        <button data-full="images/restaurant.jpg"><img src="images/thumbs/restaurant.jpg" alt="Restaurant dining hall" loading="lazy" width="480" height="360"></button>
+        <button data-full="images/room-deluxe.jpg"><img src="images/thumbs/room-deluxe.jpg" alt="Deluxe room" loading="lazy" width="480" height="360"></button>
+        <button data-full="images/room-double.jpg"><img src="images/thumbs/room-double.jpg" alt="Family room" loading="lazy" width="480" height="360"></button>
+        <button data-full="images/room-amenities.jpg"><img src="images/thumbs/room-amenities.jpg" alt="In-room amenities" loading="lazy" width="480" height="360"></button>
+        <button data-full="images/corridor-2.jpg"><img src="images/thumbs/corridor-2.jpg" alt="Marble corridor" loading="lazy" width="480" height="360"></button>
+        <button data-full="images/corridor.jpg"><img src="images/thumbs/corridor.jpg" alt="Hallway" loading="lazy" width="480" height="360"></button>
+        <button data-full="images/garden.jpg"><img src="images/thumbs/garden.jpg" alt="Garden pathway" loading="lazy" width="480" height="360"></button>
+        <button data-full="images/garden-parking.jpg"><img src="images/thumbs/garden-parking.jpg" alt="Garden and open parking" loading="lazy" width="480" height="360"></button>
+        <button data-full="images/parking.jpg"><img src="images/thumbs/parking.jpg" alt="Covered parking" loading="lazy" width="480" height="360"></button>
+        <button data-full="images/parking-2.jpg"><img src="images/thumbs/parking-2.jpg" alt="Covered parking area" loading="lazy" width="480" height="360"></button>
+      </div>
+    </div>
+  </section>
+
+  <div data-slot="sections"></div>
+
   <footer class="site-footer">
     <div class="container footer-inner">
       <div class="brand">
         <img src="images/logo.png" alt="QFB Hotel" width="36" height="36">
       </div>
       <nav class="footer-links">
-        <a href="#rooms">Rooms</a><a href="#tariffs">Tariffs</a><a href="#gallery">Gallery</a><a href="#enquiry">Enquiry</a><a href="#contact">Contact</a>
+        <a href="#rooms">Rooms</a><a href="#tariffs">Tariffs</a><a href="#enquiry">Enquiry</a><a href="#contact">Contact</a><a href="#gallery">Gallery</a>
       </nav>
       <p>&copy; <span id="year"></span> QFB Hotel, Bengaluru North</p>
     </div>
@@ -317,7 +317,7 @@
     <button class="lb-next" aria-label="Next photo">&#8250;</button>
   </div>
 
-  <script src="script.js?v=202612071830"></script>
-  <script type="module" src="owner.js?v=202612071830"></script>
+  <script src="script.js?v=202612071840"></script>
+  <script type="module" src="owner.js?v=202612071840"></script>
 </body>
 </html>
