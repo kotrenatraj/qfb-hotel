@@ -805,3 +805,8 @@ body.owner-editing .custom-section { padding-top: 2.4rem !important; }
 /* Single text typeface: Inter for all non-title text; titles keep Playfair */
 input, select, textarea, button, .btn, label, small, .om-small, .calc-words, .fe-words, .tc-price, .occ-price { font-family: "Inter", system-ui, -apple-system, sans-serif; }
 .calc-words, .fe-words, body.owner-editing .is-empty::before { font-style: normal; }
+
+/* Justified body paragraphs: even left and right edges */
+.about-text p, .rf-body > p, .extra-p, .custom-section .section-head > p:not(.inline-list), .contact-info .lead {
+  text-align: justify; text-justify: inter-word; hyphens: auto; -webkit-hyphens: auto; overflow-wrap: break-word;
+}
