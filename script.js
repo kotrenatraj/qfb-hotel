@@ -86,22 +86,17 @@ form.elements.checkin.addEventListener('change', () => {
   if (form.elements.checkout.value && form.elements.checkout.value < form.elements.checkin.value) form.elements.checkout.value = '';
 });
 
-// ---------- Enquiry form: normal POST to FormSubmit, which redirects back with ?sent=1 ----------
-const statusEl = document.getElementById('form-status');
-if (new URLSearchParams(location.search).get('sent') === '1') {
-  statusEl.textContent = 'Thank you! Your enquiry has been sent. We will call you shortly.';
-  statusEl.className = 'form-status ok';
-  history.replaceState(null, '', location.pathname + '#contact');
-}
-form.addEventListener('submit', () => {
-  const btn = form.querySelector('button[type="submit"]');
-  btn.textContent = 'Sending...';
-});
+// ---------- Enquiry form ----------
+// Paste the Web3Forms access key for qfbhotel@gmail.com here (get one free at https://web3forms.com).
+// While it is empty, "Send Enquiry" sends the details on WhatsApp instead, so no enquiry is lost.
+const WEB3FORMS_KEY = '';
 
-// ---------- Send enquiry on WhatsApp ----------
-document.getElementById('wa-send').addEventListener('click', () => {
+const statusEl = document.getElementById('form-status');
+const setStatus = (msg, cls) => { statusEl.textContent = msg; statusEl.className = 'form-status ' + (cls || ''); };
+
+const enquiryText = () => {
   const f = new FormData(form);
-  const lines = [
+  return [
     'Hello QFB Hotel, I would like to enquire about a room.',
     f.get('name') && `Name: ${f.get('name')}`,
     f.get('phone') && `Phone: ${f.get('phone')}`,
@@ -110,6 +105,43 @@ document.getElementById('wa-send').addEventListener('click', () => {
     `Room: ${f.get('room')}`,
     f.get('guests') && `Guests: ${f.get('guests')}`,
     f.get('message') && `Message: ${f.get('message')}`
-  ].filter(Boolean);
-  window.open(`https://wa.me/918310516238?text=${encodeURIComponent(lines.join('\n'))}`, '_blank', 'noopener');
+  ].filter(Boolean).join('\n');
+};
+const sendWhatsApp = () => window.open(`https://wa.me/918310516238?text=${encodeURIComponent(enquiryText())}`, '_blank', 'noopener');
+
+document.getElementById('wa-send').addEventListener('click', () => {
+  if (!form.reportValidity()) return;
+  sendWhatsApp();
+});
+
+form.addEventListener('submit', async e => {
+  e.preventDefault();
+  if (!WEB3FORMS_KEY) {
+    sendWhatsApp();
+    setStatus('Opening WhatsApp with your enquiry. Just press send there.', 'ok');
+    return;
+  }
+  const btn = document.getElementById('email-send');
+  btn.disabled = true; btn.textContent = 'Sending...'; setStatus('');
+  const f = new FormData(form);
+  const payload = Object.fromEntries(f.entries());
+  payload.access_key = WEB3FORMS_KEY;
+  payload.subject = 'New room enquiry - QFB Hotel website';
+  payload.from_name = 'QFB Hotel Website';
+  try {
+    const res = await fetch('https://api.web3forms.com/submit', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.success) throw new Error(data.message || 'failed');
+    form.reset();
+    setStatus('Thank you! Your enquiry has been sent. We will call you shortly.', 'ok');
+  } catch (err) {
+    setStatus('Email could not be sent just now, so we opened WhatsApp with your enquiry instead.', 'err');
+    sendWhatsApp();
+  } finally {
+    btn.disabled = false; btn.textContent = 'Send Enquiry';
+  }
 });

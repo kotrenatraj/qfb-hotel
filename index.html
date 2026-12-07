@@ -205,13 +205,9 @@
         </div>
       </div>
 
-      <form class="contact-form" id="enquiry-form" action="https://formsubmit.co/qfbhotel@gmail.com" method="POST">
+      <form class="contact-form" id="enquiry-form">
         <h3>Send an Enquiry</h3>
-        <input type="hidden" name="_subject" value="New room enquiry - QFB Hotel website">
-        <input type="hidden" name="_template" value="table">
-        <input type="hidden" name="_captcha" value="false">
-        <input type="hidden" name="_next" value="https://kotrenatraj.github.io/qfb-hotel/?sent=1#contact">
-        <input type="text" name="_honey" class="hp" tabindex="-1" autocomplete="off">
+        <input type="checkbox" name="botcheck" class="hp" tabindex="-1" autocomplete="off">
         <div class="form-row">
           <label>Name<input type="text" name="name" required autocomplete="name"></label>
           <label>Phone<input type="tel" name="phone" required autocomplete="tel" inputmode="tel"></label>
@@ -232,8 +228,8 @@
           <label>Guests<input type="number" name="guests" min="1" max="50" value="2" inputmode="numeric"></label>
         </div>
         <label>Message<textarea name="message" rows="3" placeholder="Any special requests..."></textarea></label>
-        <button type="submit" class="btn btn-block">Send Enquiry</button>
-        <button type="button" class="btn btn-wa btn-block" id="wa-send"><svg class="ic"><use href="#i-wa"/></svg>Send on WhatsApp instead</button>
+        <button type="submit" class="btn btn-block" id="email-send">Send Enquiry</button>
+        <button type="button" class="btn btn-wa btn-block" id="wa-send"><svg class="ic"><use href="#i-wa"/></svg>Send on WhatsApp</button>
         <p class="form-status" id="form-status" role="status" aria-live="polite"></p>
       </form>
     </div>
