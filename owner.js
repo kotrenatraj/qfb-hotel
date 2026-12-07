@@ -197,6 +197,46 @@ function addExtra(slotName) {
   refreshToolbar();
 }
 
+// ---------- Room tariffs: read from the owner's "Tariffs" section ----------
+// Each line in that section that names Single / Double / Triple is used, e.g.
+// "Single Occupancy ₹2250 + 5% GST"  ->  shows "₹2250 + 5% GST" under Single.
+function readTariffs() {
+  const sec = $$('.custom-section').find(s => /tariff/i.test($('h2', s)?.textContent || ''));
+  const out = {};
+  if (!sec) return out;
+  const lines = $$('p[data-edit]', sec).flatMap(p => (p.innerText || p.textContent).split('\n')).map(l => l.trim()).filter(Boolean);
+  ['single', 'double', 'triple'].forEach(kind => {
+    const line = lines.find(l => new RegExp('\\b' + kind, 'i').test(l));
+    if (!line) return;
+    const m = line.match(/(₹|rs\.?|inr)\s*\d[\d,]*.*$/i) || line.match(/\d[\d,]{2,}.*$/);
+    if (m) out[kind] = m[0].trim().replace(/^rs\.?\s*/i, '₹').replace(/^inr\s*/i, '₹');
+  });
+  return out;
+}
+
+function updateTariffs() {
+  const t = readTariffs();
+  $$('.occ').forEach(label => {
+    const input = $('input', label);
+    const kind = input.value.split(' ')[0].toLowerCase();
+    let tag = $('.occ-price', label);
+    if (!t[kind]) { tag?.remove(); return; }
+    if (!tag) { tag = document.createElement('em'); tag.className = 'occ-price'; $('span', label).appendChild(tag); }
+    tag.textContent = (t[kind].match(/₹\s*\d[\d,]*/) || [t[kind]])[0].replace(/\s+/g, '');
+  });
+  const picked = $('input[name="occ-pick"]:checked');
+  const kind = picked ? picked.value.split(' ')[0].toLowerCase() : '';
+  let line = $('#occ-tariff');
+  if (!line) {
+    line = document.createElement('p');
+    line.id = 'occ-tariff';
+    $('.occ-group')?.after(line);
+  }
+  line.textContent = t[kind] ? `Tariff: ${t[kind]}` : '';
+  line.hidden = !t[kind];
+}
+document.addEventListener('change', e => { if (e.target.name === 'occ-pick') updateTariffs(); });
+
 // ---------- Apply saved content for every visitor ----------
 function setImage(key, full, thumb) {
   $$(`[data-edit-img="${key}"]`).forEach(img => {
@@ -240,6 +280,7 @@ async function loadContent() {
   renderExtras();
   Object.entries(saved.texts).forEach(([k, v]) => $$(`[data-edit="${k}"]`).forEach(el => el.textContent = String(v).replace(/[ \t]*\n\s*/g, '\n')));
   updateEmpty();
+  updateTariffs();
   imgSnap.forEach(s => { const d = s.data(); setImage(s.id, d.full, d.thumb); });
 
   const grid = $('#gallery-grid');
@@ -352,6 +393,7 @@ document.addEventListener('input', e => {
   if (!val) el.textContent = '';
   updateEmpty();
   if (el.tagName === 'H2') updateSectionLabels();
+  if (el.closest('.custom-section')) updateTariffs();
   refreshToolbar();
 });
 document.addEventListener('keydown', e => {
@@ -450,6 +492,7 @@ async function saveAll() {
     renderExtras();
     Object.entries(texts).forEach(([k, v]) => $$(`[data-edit="${k}"]`).forEach(el => el.textContent = String(v).replace(/[ \t]*\n\s*/g, '\n')));
     updateEmpty();
+    updateTariffs();
     modal('Changes saved ✅',
       '<p>Your changes have been saved and will take effect for visitors shortly.</p><p><strong>Please refresh the page after a minute</strong> to see the updated website.</p>',
       [{ label: 'Refresh now', onClick: () => location.reload() }, { label: 'Close', secondary: true }]);
