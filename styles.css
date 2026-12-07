@@ -810,3 +810,10 @@ input, select, textarea, button, .btn, label, small, .om-small, .calc-words, .fe
 .about-text p, .rf-body > p, .extra-p, .custom-section .section-head > p:not(.inline-list), .contact-info .lead {
   text-align: justify; text-justify: inter-word; hyphens: auto; -webkit-hyphens: auto; overflow-wrap: break-word;
 }
+
+/* Enquiry form as its own section above Contact & Enquiries */
+.enquiry-sec { padding-top: 2.5rem; padding-bottom: 2.5rem; }
+.enquiry-wrap { max-width: 640px; }
+.enquiry-sec .contact-form { box-shadow: 0 10px 34px rgba(60,20,20,.12); border: 1px solid var(--line); }
+.contact-wrap { grid-template-columns: minmax(0,1fr) !important; max-width: 640px; }
+@media (max-width: 760px) { .enquiry-sec { padding-top: 1.6rem; padding-bottom: 1.6rem; } }

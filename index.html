@@ -15,7 +15,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="preload" as="image" href="images/hero-mobile.jpg" media="(max-width: 760px)">
   <link rel="preload" as="image" href="images/hero.jpg" media="(min-width: 761px)">
-  <link rel="stylesheet" href="styles.css?v=202612071820">
+  <link rel="stylesheet" href="styles.css?v=202612071830">
 </head>
 <body>
 
@@ -211,25 +211,8 @@
 
   <div data-slot="sections"></div>
 
-  <section class="contact section" id="contact">
-    <div class="container contact-wrap">
-      <div class="contact-info">
-        <span class="eyebrow light">Get In Touch</span>
-        <h2 data-edit="contact_title">Contact &amp; Enquiries</h2>
-        <p class="lead" data-edit="contact_text">Call, WhatsApp or send an enquiry for availability, tariffs and long stays.</p>
-        <div class="extra-slot" data-slot="contact"></div>
-        <ul class="contact-list">
-          <li><span class="ci"><svg><use href="#i-pin"/></svg></span><div><strong>Address</strong><span data-edit="address">Plot 119, Road No. 3, IT Sector, Aerospace Park, KIADB, Bengaluru North, Karnataka 562149</span></div></li>
-          <li><span class="ci"><svg><use href="#i-phone"/></svg></span><div><strong>Phone</strong><a href="tel:+918310516238">+91 83105 16238</a></div></li>
-          <li><span class="ci"><svg><use href="#i-mail"/></svg></span><div><strong>Email</strong><a href="mailto:qfbhotel@gmail.com">qfbhotel@gmail.com</a></div></li>
-          <li><span class="ci"><svg><use href="#i-clock"/></svg></span><div><strong>Front Desk</strong><span data-edit="front_desk">Open 24 hours</span></div></li>
-        </ul>
-        <div class="contact-actions">
-          <a class="btn btn-gold btn-small" href="https://wa.me/918310516238" target="_blank" rel="noopener"><svg class="ic"><use href="#i-wa"/></svg>WhatsApp</a>
-          <a class="btn btn-ghost btn-small" href="https://www.google.com/maps/search/?api=1&amp;query=QFB+Hotel+Aerospace+Park+KIADB+Bengaluru+562149" target="_blank" rel="noopener"><svg class="ic"><use href="#i-map"/></svg>Directions</a>
-        </div>
-      </div>
-
+  <section class="section enquiry-sec" aria-label="Send an Enquiry">
+    <div class="container enquiry-wrap">
       <form class="contact-form" id="enquiry-form" autocomplete="off">
         <span id="enquiry" class="anchor"></span>
         <h3>Send an Enquiry</h3>
@@ -262,6 +245,27 @@
         <button type="button" class="btn btn-wa btn-block" id="wa-send"><svg class="ic"><use href="#i-wa"/></svg>Send on WhatsApp</button>
         <p class="form-status" id="form-status" role="status" aria-live="polite"></p>
       </form>
+    </div>
+  </section>
+
+  <section class="contact section" id="contact">
+    <div class="container contact-wrap">
+      <div class="contact-info">
+        <span class="eyebrow light">Get In Touch</span>
+        <h2 data-edit="contact_title">Contact &amp; Enquiries</h2>
+        <p class="lead" data-edit="contact_text">Call, WhatsApp or send an enquiry for availability, tariffs and long stays.</p>
+        <div class="extra-slot" data-slot="contact"></div>
+        <ul class="contact-list">
+          <li><span class="ci"><svg><use href="#i-pin"/></svg></span><div><strong>Address</strong><span data-edit="address">Plot 119, Road No. 3, IT Sector, Aerospace Park, KIADB, Bengaluru North, Karnataka 562149</span></div></li>
+          <li><span class="ci"><svg><use href="#i-phone"/></svg></span><div><strong>Phone</strong><a href="tel:+918310516238">+91 83105 16238</a></div></li>
+          <li><span class="ci"><svg><use href="#i-mail"/></svg></span><div><strong>Email</strong><a href="mailto:qfbhotel@gmail.com">qfbhotel@gmail.com</a></div></li>
+          <li><span class="ci"><svg><use href="#i-clock"/></svg></span><div><strong>Front Desk</strong><span data-edit="front_desk">Open 24 hours</span></div></li>
+        </ul>
+        <div class="contact-actions">
+          <a class="btn btn-gold btn-small" href="https://wa.me/918310516238" target="_blank" rel="noopener"><svg class="ic"><use href="#i-wa"/></svg>WhatsApp</a>
+          <a class="btn btn-ghost btn-small" href="https://www.google.com/maps/search/?api=1&amp;query=QFB+Hotel+Aerospace+Park+KIADB+Bengaluru+562149" target="_blank" rel="noopener"><svg class="ic"><use href="#i-map"/></svg>Directions</a>
+        </div>
+      </div>
     </div>
     <div class="container map-wrap">
       <iframe title="QFB Hotel location map" loading="lazy" referrerpolicy="no-referrer-when-downgrade"
@@ -313,7 +317,7 @@
     <button class="lb-next" aria-label="Next photo">&#8250;</button>
   </div>
 
-  <script src="script.js?v=202612071820"></script>
-  <script type="module" src="owner.js?v=202612071820"></script>
+  <script src="script.js?v=202612071830"></script>
+  <script type="module" src="owner.js?v=202612071830"></script>
 </body>
 </html>
