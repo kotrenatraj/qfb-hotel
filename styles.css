@@ -628,3 +628,47 @@ body.owner-editing .tariff-card .tc-price .num { min-width: 4em; }
   .stay-actions { grid-template-columns: 1fr; }
 }
 .n-btn, .clear-btn, .tariff-card { -webkit-tap-highlight-color: transparent; }
+
+/* =========================================================
+   Final UX polish (visual only)
+   ========================================================= */
+::selection { background: rgba(201,164,106,.35); }
+html { -webkit-tap-highlight-color: rgba(123,28,28,.1); }
+h1, h2, h3 { text-wrap: balance; }
+p { text-wrap: pretty; }
+input, select, textarea { accent-color: var(--maroon); }
+.contact-form ::placeholder { color: #a89c96; }
+
+/* Clear keyboard focus everywhere */
+a:focus-visible, button:focus-visible, .btn:focus-visible, select:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+
+/* Hero text stays readable on bright photos */
+.hero h1, .hero p { text-shadow: 0 2px 14px rgba(0,0,0,.35); }
+.hero-bg { object-position: center 35%; }
+
+/* Bigger tap areas for small links */
+.contact-list a { display: inline-block; padding: .2rem 0; }
+.footer-links a { padding: .5rem .2rem; }
+.link-arrow { display: inline-block; padding: .3rem 0 2px; }
+
+/* Buttons respond to touch */
+.btn:active, .n-btn:active, .clear-btn:active, .tariff-card:active { transform: scale(.98); }
+
+/* Smoother cards */
+.tariff-card, .amenity-grid li, .room-feature, .contact-form { transition: box-shadow .2s, border-color .2s, transform .15s; }
+
+@media (max-width: 760px) {
+  /* No cream strip under the footer: the space for the bottom bar belongs to the footer */
+  body { padding-bottom: 0 !important; }
+  .site-footer { padding-bottom: calc(1.6rem + 84px + env(safe-area-inset-bottom)); }
+  body.owner-mode .site-footer { padding-bottom: calc(1.6rem + 90px); }
+
+  .footer-links { gap: .6rem; flex-wrap: wrap; justify-content: center; }
+  .contact-actions { display: grid; grid-template-columns: 1fr 1fr; }
+  .contact-actions .btn { width: 100%; }
+  .hero-chip { backdrop-filter: blur(6px); }
+  .section-head p { font-size: .9rem; }
+  .gallery-grid button { border-radius: 8px; }
+  .stay-summary { background: var(--cream); border-radius: 10px; padding: .55rem .75rem; }
+  .form-estimate { font-size: .84rem; }
+}
