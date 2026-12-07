@@ -201,10 +201,10 @@
         <h3>Send an Enquiry</h3>
         <input type="checkbox" name="botcheck" class="hp" tabindex="-1" autocomplete="off">
         <div class="form-row">
-          <label>Name<input type="text" name="name" required autocomplete="name"></label>
-          <label>Phone<input type="tel" name="phone" required autocomplete="tel" inputmode="tel" pattern="[0-9+()\-\s]{7,}" title="Please enter a valid phone number"></label>
+          <label>Your Name<input type="text" name="name" required autocomplete="name"></label>
+          <label>Your Mobile<input type="tel" name="phone" required autocomplete="tel" inputmode="tel" pattern="[0-9+()\-\s]{7,}" title="Please enter a valid phone number"></label>
         </div>
-        <label>Email<input type="email" name="email" required autocomplete="email" inputmode="email"></label>
+        <label>Your Email<input type="email" name="email" required autocomplete="email" inputmode="email"></label>
         <div class="form-row">
           <label>Check-in<input type="date" name="checkin"></label>
           <label>Check-out<input type="date" name="checkout"></label>
@@ -216,6 +216,10 @@
             <option>Triple occupancy</option>
           </select>
         </label>
+        <fieldset class="guests">
+          <legend>Guest details <small>(if booking for someone else)</small></legend>
+          <div id="guest-rows"></div>
+        </fieldset>
         <label>Message<textarea name="message" rows="3" placeholder="Any special requests..."></textarea></label>
         <button type="submit" class="btn btn-block" id="email-send">Send Enquiry</button>
         <button type="button" class="btn btn-wa btn-block" id="wa-send"><svg class="ic"><use href="#i-wa"/></svg>Send on WhatsApp</button>

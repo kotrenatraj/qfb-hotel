@@ -78,6 +78,27 @@ document.getElementById('room-enquire').addEventListener('click', () => {
   if (picked) form.elements.occupancy.value = picked.value;
 });
 
+// Guest rows follow occupancy (1, 2 or 3 guests)
+const guestRows = document.getElementById('guest-rows');
+const renderGuests = () => {
+  const n = { 'Single occupancy': 1, 'Double occupancy': 2, 'Triple occupancy': 3 }[form.elements.occupancy.value] || 1;
+  const old = {};
+  guestRows.querySelectorAll('input').forEach(i => old[i.name] = i.value);
+  guestRows.innerHTML = '';
+  for (let i = 1; i <= n; i++) {
+    const row = document.createElement('div');
+    row.className = 'guest-row';
+    row.innerHTML = `<span class="gn">${i}</span>
+      <input type="text" name="guest${i}_name" placeholder="Name" aria-label="Guest ${i} name" autocomplete="off">
+      <input type="tel" name="guest${i}_mobile" placeholder="Mobile" aria-label="Guest ${i} mobile" inputmode="tel" pattern="[0-9+()\\-\\s]{7,}" title="Please enter a valid mobile number" autocomplete="off">`;
+    guestRows.appendChild(row);
+    row.querySelectorAll('input').forEach(inp => { if (old[inp.name]) inp.value = old[inp.name]; });
+  }
+};
+form.elements.occupancy.addEventListener('change', renderGuests);
+document.getElementById('room-enquire').addEventListener('click', renderGuests);
+renderGuests();
+
 // Check-out can't be before check-in
 const today = new Date().toISOString().split('T')[0];
 form.elements.checkin.min = today;
@@ -106,6 +127,7 @@ const enquiryText = () => {
     f.get('checkout') && `Check-out: ${f.get('checkout')}`,
     'Room: Standard Room',
     `Occupancy: ${f.get('occupancy')}`,
+    ...[1, 2, 3].map(i => (f.get(`guest${i}_name`) || f.get(`guest${i}_mobile`)) && `Guest ${i}: ${f.get(`guest${i}_name`) || '-'} (${f.get(`guest${i}_mobile`) || '-'})`),
     f.get('message') && `Message: ${f.get('message')}`
   ].filter(Boolean).join('\n');
 };
@@ -139,6 +161,7 @@ form.addEventListener('submit', async e => {
     const data = await res.json().catch(() => ({}));
     if (!res.ok || !data.success) throw new Error(data.message || 'failed');
     form.reset();
+    renderGuests();
     setStatus('Thank you! Your enquiry has been sent. We will call you shortly.', 'ok');
   } catch (err) {
     setStatus('Email could not be sent just now, so we opened WhatsApp with your enquiry instead.', 'err');
