@@ -197,7 +197,28 @@ function addExtra(slotName) {
   refreshToolbar();
 }
 
-const updateTariffs = () => window.qfbUpdateTariffs && window.qfbUpdateTariffs();
+const updateTariffs = () => { window.qfbUpdateTariffs && window.qfbUpdateTariffs(); renderInlineLists(); };
+
+// Display only: an added section whose lines are all short (like Nearby Places) is shown as
+// "Name • Name • Name" wrapping over as many lines as needed. The owner still edits one per line.
+function renderInlineLists() {
+  $$('.custom-section').forEach(sec => {
+    $$('.inline-list', sec).forEach(x => x.remove());
+    sec.classList.remove('as-list');
+    if (editing) return;
+    const lines = $$('.section-head p[data-edit]', sec)
+      .flatMap(p => p.textContent.split('\n')).map(l => l.trim()).filter(Boolean);
+    if (lines.length < 2 || lines.some(l => l.length > 50)) return;
+    const list = document.createElement('p');
+    list.className = 'inline-list';
+    lines.forEach((l, i) => {
+      if (i) list.append(' ');
+      const t = document.createElement('span'); t.className = 'item'; t.textContent = l; list.appendChild(t);
+    });
+    $('.section-head', sec).appendChild(list);
+    sec.classList.add('as-list');
+  });
+}
 
 // ---------- Apply saved content for every visitor ----------
 function setImage(key, full, thumb) {
@@ -318,6 +339,7 @@ function setEditing(on) {
   addButtons(on);
   updateEmpty();
   updateSectionLabels();
+  renderInlineLists();
   if (on) toast('Tap any text to change it. Tap a photo to replace it.');
   refreshToolbar();
 }
