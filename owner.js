@@ -133,6 +133,27 @@ function renderExtras() {
     const addBtn = $(':scope > .add-li, :scope > .add-btn', slot);
     slot.insertBefore(el, addBtn || null);
   });
+  const all = { ...saved.texts, ...pending.texts };
+  extras.forEach(x => extraKeys(x).forEach(k => {
+    if (all[k] != null) $$(`[data-edit="${k}"]`).forEach(el => el.textContent = String(all[k]).replace(/[ \t]*\n\s*/g, '\n'));
+  }));
+}
+
+// ---------- While editing: show each section's name at its top ----------
+const SECTION_NAMES = { about: 'About', rooms: 'Rooms', amenities: 'Amenities', gallery: 'Gallery', contact: 'Contact & Enquiries' };
+function updateSectionLabels() {
+  $$('.sec-label').forEach(l => l.remove());
+  if (!editing) return;
+  const hero = $('.hero');
+  if (hero) { const l = document.createElement('div'); l.className = 'sec-label'; l.textContent = 'Editing: Top banner'; hero.prepend(l); }
+  $$('section.section').forEach(sec => {
+    const h2 = $('h2', sec);
+    const name = (h2 && h2.textContent.trim()) || SECTION_NAMES[sec.id] || 'New section (type a title)';
+    const l = document.createElement('div');
+    l.className = 'sec-label';
+    l.textContent = 'Editing: ' + name;
+    sec.prepend(l);
+  });
 }
 
 function extraKeys(x) { return x.type === 'section' ? [x.id + '_t', x.id + '_p'] : [x.id]; }
@@ -155,9 +176,12 @@ function addExtra(slotName) {
   const x = { id: 'x' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), type, slot: slotName };
   extras.push(x);
   pending.extras = true;
-  renderExtras();
-  addButtons(true);
-  const el = $(`[data-extra="${x.id}"]`);
+  const slot = $(`[data-slot="${slotName}"]`);
+  const el = buildExtra(x);
+  slot.insertBefore(el, $(':scope > .add-li, :scope > .add-btn', slot) || null);
+  if (type === 'section') addButtons(true);   // new section needs its own "+ Add paragraph"
+  el.classList.add('just-added');
+  setTimeout(() => el.classList.remove('just-added'), 1600);
   $$('[data-edit]', el.matches('[data-edit]') ? el.parentNode : el).forEach(e => {
     if (!e.closest(`[data-extra="${x.id}"]`)) return;
     const ph = type === 'section' ? (e.tagName === 'H2' ? PLACEHOLDERS.section_t : PLACEHOLDERS.section_p) : PLACEHOLDERS[type];
@@ -168,7 +192,8 @@ function addExtra(slotName) {
   updateEmpty();
   const first = el.matches('[data-edit]') ? el : $('[data-edit]', el);
   first.focus();
-  first.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  setTimeout(() => first.scrollIntoView({ block: 'center', behavior: 'smooth' }), 250);
+  updateSectionLabels();
   refreshToolbar();
 }
 
@@ -289,6 +314,7 @@ function setEditing(on) {
   if (on) addDeleteBadges(); else $$('.g-del').forEach(x => x.remove());
   addButtons(on);
   updateEmpty();
+  updateSectionLabels();
   if (on) toast('Tap any text to change it. Tap a photo to replace it.');
   refreshToolbar();
 }
@@ -325,6 +351,7 @@ document.addEventListener('input', e => {
   pending.texts[el.dataset.edit] = val;
   if (!val) el.textContent = '';
   updateEmpty();
+  if (el.tagName === 'H2') updateSectionLabels();
   refreshToolbar();
 });
 document.addEventListener('keydown', e => {
