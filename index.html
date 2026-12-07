@@ -33,6 +33,8 @@
       <symbol id="i-cup" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 8h1a4 4 0 1 1 0 8h-1M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><path d="M6 2v2M10 2v2M14 2v2"/></g></symbol>
       <symbol id="i-bell" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18h18M5 18a7 7 0 0 1 14 0M12 8V6M10 6h4"/></g></symbol>
       <symbol id="i-spark" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M5.6 18.4l2.8-2.8M15.6 8.4l2.8-2.8"/></g></symbol>
+      <symbol id="i-wifi" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.6a10 10 0 0 1 14 0M8.5 16.1a5 5 0 0 1 7 0M2 9a15 15 0 0 1 20 0"/><circle cx="12" cy="20" r="1"/></g></symbol>
+      <symbol id="i-power" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M13 2 4 14h7l-1 8 9-12h-7l1-8z"/></symbol>
       <symbol id="i-wa" viewBox="0 0 24 24"><path fill="currentColor" d="M17.5 14.4c-.3-.1-1.8-.9-2-1-.3-.1-.5-.1-.7.1-.2.3-.8 1-.9 1.2-.2.2-.3.2-.6.1-.3-.1-1.3-.5-2.4-1.5-.9-.8-1.5-1.8-1.7-2.1-.2-.3 0-.5.1-.6l.4-.5c.2-.2.2-.3.3-.5.1-.2 0-.4 0-.5l-.9-2.2c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5s1.1 2.9 1.2 3.1c.1.2 2.1 3.2 5.1 4.5 2.5 1 3 .8 3.6.7.6-.1 1.8-.7 2-1.4.2-.7.2-1.3.2-1.4-.1-.2-.3-.3-.6-.4zM12 2a10 10 0 0 0-8.6 15l-1.4 5 5.1-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-3-.2-.3A8.2 8.2 0 1 1 12 20.2z"/></symbol>
       <symbol id="i-map" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 19-9-9 19-2-8-8-2z"/></g></symbol>
     </defs>
@@ -87,10 +89,10 @@
 
   <div class="container">
     <ul class="quick-facts">
-      <li><svg><use href="#i-clock"/></svg><div><strong>24 × 7</strong><span>Front desk</span></div></li>
-      <li><svg><use href="#i-food"/></svg><div><strong>Restaurant</strong><span>In-house dining</span></div></li>
-      <li><svg><use href="#i-car"/></svg><div><strong>Parking</strong><span>Large &amp; covered</span></div></li>
-      <li><svg><use href="#i-leaf"/></svg><div><strong>Garden</strong><span>Green, quiet setting</span></div></li>
+      <li><svg><use href="#i-wifi"/></svg><div><strong>Free WiFi</strong><span>Across the hotel</span></div></li>
+      <li><svg><use href="#i-car"/></svg><div><strong>Car Parking</strong><span>Covered</span></div></li>
+      <li><svg><use href="#i-power"/></svg><div><strong>Power Backup</strong><span>24 hours</span></div></li>
+      <li><svg><use href="#i-food"/></svg><div><strong>Restaurant</strong><span>Attached</span></div></li>
     </ul>
   </div>
 
@@ -148,18 +150,14 @@
 
   <section class="amenities section container" id="amenities">
     <div class="section-head">
-      <span class="eyebrow">Facilities</span>
+      <span class="eyebrow">Amenities</span>
       <h2>Everything you need</h2>
     </div>
     <ul class="amenity-grid">
-      <li><svg><use href="#i-bed"/></svg>Spacious rooms</li>
-      <li><svg><use href="#i-food"/></svg>Restaurant</li>
-      <li><svg><use href="#i-car"/></svg>Covered parking</li>
-      <li><svg><use href="#i-leaf"/></svg>Garden</li>
-      <li><svg><use href="#i-cup"/></svg>In-room kettle</li>
-      <li><svg><use href="#i-bell"/></svg>24h front desk</li>
-      <li><svg><use href="#i-spark"/></svg>Daily housekeeping</li>
-      <li><svg><use href="#i-pin"/></svg>Near IT Sector</li>
+      <li><svg><use href="#i-wifi"/></svg>Free WiFi</li>
+      <li><svg><use href="#i-car"/></svg>Covered Car Parking</li>
+      <li><svg><use href="#i-power"/></svg>24 Hour Power Backup</li>
+      <li><svg><use href="#i-food"/></svg>Attached Restaurant</li>
     </ul>
   </section>
 
@@ -212,6 +210,7 @@
         <input type="hidden" name="_subject" value="New room enquiry - QFB Hotel website">
         <input type="hidden" name="_template" value="table">
         <input type="hidden" name="_captcha" value="false">
+        <input type="hidden" name="_next" value="https://kotrenatraj.github.io/qfb-hotel/?sent=1#contact">
         <input type="text" name="_honey" class="hp" tabindex="-1" autocomplete="off">
         <div class="form-row">
           <label>Name<input type="text" name="name" required autocomplete="name"></label>

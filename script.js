@@ -86,35 +86,16 @@ form.elements.checkin.addEventListener('change', () => {
   if (form.elements.checkout.value && form.elements.checkout.value < form.elements.checkin.value) form.elements.checkout.value = '';
 });
 
-// ---------- Enquiry form: email via FormSubmit ----------
+// ---------- Enquiry form: normal POST to FormSubmit, which redirects back with ?sent=1 ----------
 const statusEl = document.getElementById('form-status');
-const setStatus = (msg, cls) => { statusEl.textContent = msg; statusEl.className = 'form-status ' + (cls || ''); };
-
-form.addEventListener('submit', async e => {
-  e.preventDefault();
-  const submitBtn = form.querySelector('button[type="submit"]');
-  submitBtn.disabled = true;
-  submitBtn.textContent = 'Sending...';
-  setStatus('');
-  try {
-    const res = await fetch('https://formsubmit.co/ajax/qfbhotel@gmail.com', {
-      method: 'POST',
-      headers: { 'Accept': 'application/json' },
-      body: new FormData(form)
-    });
-    const data = await res.json().catch(() => ({}));
-    if (res.ok && String(data.success) === 'true') {
-      form.reset();
-      setStatus('Thank you! Your enquiry has been sent. We will call you shortly.', 'ok');
-    } else {
-      throw new Error(data.message || 'Send failed');
-    }
-  } catch (err) {
-    setStatus('Sorry, we could not send that right now. Please call +91 83105 16238 or use WhatsApp.', 'err');
-  } finally {
-    submitBtn.disabled = false;
-    submitBtn.textContent = 'Send Enquiry';
-  }
+if (new URLSearchParams(location.search).get('sent') === '1') {
+  statusEl.textContent = 'Thank you! Your enquiry has been sent. We will call you shortly.';
+  statusEl.className = 'form-status ok';
+  history.replaceState(null, '', location.pathname + '#contact');
+}
+form.addEventListener('submit', () => {
+  const btn = form.querySelector('button[type="submit"]');
+  btn.textContent = 'Sending...';
 });
 
 // ---------- Send enquiry on WhatsApp ----------

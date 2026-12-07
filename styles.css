@@ -107,6 +107,8 @@ h2 { font-size: clamp(1.6rem, 3vw, 2.2rem); margin-bottom: .5rem; }
 
 /* Amenities */
 .amenity-grid { list-style: none; display: grid; grid-template-columns: repeat(4, 1fr); gap: .8rem; }
+.amenity-grid li { flex-direction: column; text-align: center; padding: 1.3rem 1rem !important; font-weight: 600; }
+.amenity-grid li svg { width: 30px !important; height: 30px !important; }
 .amenity-grid li { display: flex; align-items: center; gap: .7rem; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: .85rem 1rem; font-size: .9rem; font-weight: 500; }
 .amenity-grid svg { width: 22px; height: 22px; color: var(--maroon); flex-shrink: 0; }
 
