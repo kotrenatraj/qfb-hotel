@@ -132,6 +132,7 @@ const enquiryText = () => {
     f.get('checkout') && `Check-out: ${f.get('checkout')}`,
     'Room: Standard Room',
     `Occupancy: ${f.get('occupancy')}`,
+    f.get('estimate') && `Estimate: ${f.get('estimate')}`,
     ...[1, 2, 3].map(i => (f.get(`guest${i}_name`) || f.get(`guest${i}_mobile`)) && `Guest ${i}: ${f.get(`guest${i}_name`) || '-'} (${f.get(`guest${i}_mobile`) || '-'})`),
     f.get('message') && `Message: ${f.get('message')}`
   ].filter(Boolean).join('\n');
@@ -241,15 +242,12 @@ function updateRoomPrices() {
     let tag = label.querySelector('.occ-price');
     if (!t[o] || !t[o].rate) { tag?.remove(); return; }
     if (!tag) { tag = document.createElement('em'); tag.className = 'occ-price'; label.querySelector('span').appendChild(tag); }
-    tag.textContent = inr(t[o].rate);
+    tag.innerHTML = '';
+    tag.append(inr(t[o].rate));
+    const g = document.createElement('small'); g.textContent = `+ ${t[o].gst}% GST`; tag.appendChild(g);
   });
-  const picked = document.querySelector('input[name="occ-pick"]:checked');
-  const o = picked ? picked.value.split(' ')[0].toLowerCase() : selectedOcc;
-  let line = document.getElementById('occ-tariff');
-  if (!line) { line = document.createElement('p'); line.id = 'occ-tariff'; document.querySelector('.occ-group')?.after(line); }
-  const r = t[o];
-  line.textContent = r && r.rate ? `Tariff: ${inr(r.rate)} + ${r.gst}% GST per night` : '';
-  line.hidden = !(r && r.rate);
+  document.getElementById('occ-tariff')?.remove();
+  updateEstimate();
   // An old free-text "Tariffs" section (made before this one existed) is hidden from visitors
   document.querySelectorAll('.custom-section').forEach(sec => {
     sec.classList.toggle('legacy-tariff', /tariff/i.test(sec.querySelector('h2')?.textContent || ''));
@@ -273,6 +271,48 @@ document.querySelectorAll('.n-btn').forEach(b => b.addEventListener('click', () 
   document.getElementById('nights-label').textContent = nights === 1 ? 'night' : 'nights';
 }));
 
+// ---------- Live tariff + total inside the enquiry form ----------
+const isoDate = x => { const z = new Date(x.getTime() - x.getTimezoneOffset() * 60000); return z.toISOString().split('T')[0]; };
+function formNights() {
+  const a = form.elements.checkin.value, b = form.elements.checkout.value;
+  if (!a || !b) return 0;
+  return Math.max(0, Math.round((new Date(b) - new Date(a)) / 86400000));
+}
+function updateEstimate() {
+  const box = document.getElementById('form-estimate');
+  const field = document.getElementById('estimate-field');
+  if (!box) return;
+  const o = (form.elements.occupancy.value || '').split(' ')[0].toLowerCase();
+  const r = getTariffs()[o];
+  if (!r || !r.rate) { box.hidden = true; field.value = ''; return; }
+  const n = formNights();
+  let html = `<div class="fe-row"><span>Tariff</span><strong>${inr(r.rate)} + ${r.gst}% GST <small>per night</small></strong></div>`;
+  let text = `${OCC_NAME[o]}: ${inr(r.rate)} + ${r.gst}% GST per night`;
+  if (n > 0) {
+    const base = r.rate * n, gst = Math.round(base * r.gst) / 100, grand = base + gst;
+    html += `<div class="fe-row"><span>${n} ${n === 1 ? 'night' : 'nights'} (without GST)</span><strong>${inr(base, base % 1 !== 0)}</strong></div>`;
+    html += `<div class="fe-row"><span>GST (${r.gst}%)</span><strong>${inr(gst, gst % 1 !== 0)}</strong></div>`;
+    html += `<div class="fe-row fe-total"><span>Total (with GST)</span><strong>${inr(grand, grand % 1 !== 0)}</strong></div>`;
+    html += `<p class="fe-words">${inWords(grand)}</p>`;
+    text += ` | ${n} night(s): ${inr(base, base % 1 !== 0)} without GST, ${inr(grand, grand % 1 !== 0)} with GST (${inWords(grand)})`;
+  } else {
+    html += `<p class="fe-hint">Choose check-in and check-out dates to see your total.</p>`;
+  }
+  box.innerHTML = html;
+  box.hidden = false;
+  field.value = text;
+}
+['occupancy', 'checkin', 'checkout'].forEach(n => form.elements[n].addEventListener('change', updateEstimate));
+form.elements.checkin.addEventListener('change', () => {
+  // keep the same number of nights when check-in moves
+  if (form.elements.checkin.value && !form.elements.checkout.value) {
+    const d = new Date(form.elements.checkin.value); d.setDate(d.getDate() + 1);
+    form.elements.checkout.value = isoDate(d);
+  }
+  updateEstimate();
+});
+form.addEventListener('reset', () => setTimeout(updateEstimate, 0));
+
 const calcModal = document.getElementById('calc-modal');
 const closeCalc = () => { calcModal.classList.remove('open'); document.body.style.overflow = ''; };
 document.getElementById('calc-total').addEventListener('click', () => {
@@ -292,13 +332,22 @@ document.getElementById('calc-total').addEventListener('click', () => {
 });
 calcModal.addEventListener('click', e => { if (e.target === calcModal || e.target.closest('.calc-close, .calc-close-btn')) closeCalc(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && calcModal.classList.contains('open')) closeCalc(); });
-document.getElementById('calc-enquire').addEventListener('click', () => {
+document.getElementById('calc-enquire').addEventListener('click', e => {
+  e.preventDefault();
   closeCalc();
-  form.elements.occupancy.value = OCC_NAME[selectedOcc] .replace('Occupancy', 'occupancy');
+  // Carry everything from the pop-up into the form: occupancy, dates for the chosen nights
+  form.elements.occupancy.value = OCC_NAME[selectedOcc].replace('Occupancy', 'occupancy');
   form.elements.occupancy.dispatchEvent(new Event('change'));
-  // pre-fill dates: today -> today + nights
-  const d = new Date(); const d2 = new Date(); d2.setDate(d.getDate() + nights);
-  const iso = x => x.toISOString().split('T')[0];
-  if (!form.elements.checkin.value) { form.elements.checkin.value = iso(d); form.elements.checkout.value = iso(d2); }
+  const today = isoDate(new Date());
+  const start = form.elements.checkin.value && form.elements.checkin.value >= today ? form.elements.checkin.value : today;
+  const end = new Date(start); end.setDate(end.getDate() + nights);
+  form.elements.checkin.value = start;
+  form.elements.checkout.min = start;
+  form.elements.checkout.value = isoDate(end);
+  updateEstimate();
+  document.getElementById('enquiry').scrollIntoView({ behavior: 'smooth' });
+  setTimeout(() => form.elements.name.focus({ preventScroll: true }), 700);
 });
+// Room card "Send an Enquiry" also refreshes the estimate
+document.getElementById('room-enquire').addEventListener('click', () => setTimeout(updateEstimate, 0));
 updateRoomPrices();

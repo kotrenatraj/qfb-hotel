@@ -15,7 +15,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="preload" as="image" href="images/hero-mobile.jpg" media="(max-width: 760px)">
   <link rel="preload" as="image" href="images/hero.jpg" media="(min-width: 761px)">
-  <link rel="stylesheet" href="styles.css?v=202612071502">
+  <link rel="stylesheet" href="styles.css?v=202612071519">
 </head>
 <body>
 
@@ -266,6 +266,8 @@
             <option>Triple occupancy</option>
           </select>
         </label>
+        <div class="form-estimate" id="form-estimate" aria-live="polite"></div>
+        <input type="hidden" name="estimate" id="estimate-field">
         <fieldset class="guests">
           <legend>Guest details <small>(if enquiring for someone else)</small></legend>
           <div id="guest-rows"></div>
@@ -327,7 +329,7 @@
     <button class="lb-next" aria-label="Next photo">&#8250;</button>
   </div>
 
-  <script src="script.js?v=202612071502"></script>
-  <script type="module" src="owner.js?v=202612071502"></script>
+  <script src="script.js?v=202612071519"></script>
+  <script type="module" src="owner.js?v=202612071519"></script>
 </body>
 </html>

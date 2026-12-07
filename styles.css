@@ -571,3 +571,21 @@ body.owner-editing .legacy-tariff { display: block !important; opacity: .55; }
   .nights { width: 100%; justify-content: space-between; }
 }
 .calc-actions .btn { white-space: nowrap; padding: .7rem 1rem; font-size: .9rem; }
+
+/* Numbers use the same clean font everywhere */
+.tc-price, .occ-price, .calc-row strong, .fe-row strong, .n-val { font-family: "Inter", system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+.tc-price { font-size: 1.6rem; font-weight: 700; letter-spacing: -.01em; }
+.occ-price { font-size: .9rem; font-weight: 700; }
+.occ-price small { display: block; font-size: .68rem; font-weight: 600; color: var(--muted); }
+#occ-tariff { display: none !important; }
+
+/* Estimate inside the enquiry form */
+.form-estimate { background: #fdf6f5; border: 1px solid #efd9d6; border-radius: 10px; padding: .7rem .9rem; font-size: .88rem; }
+.fe-row { display: flex; justify-content: space-between; gap: .8rem; padding: .2rem 0; }
+.fe-row span { color: var(--muted); }
+.fe-row strong { color: var(--ink); white-space: nowrap; }
+.fe-row small { font-weight: 400; color: var(--muted); }
+.fe-total { border-top: 1px solid #efd9d6; margin-top: .25rem; padding-top: .45rem; }
+.fe-total span, .fe-total strong { color: var(--maroon); font-weight: 700; }
+.fe-words { font-size: .76rem; font-style: italic; color: var(--muted); margin-top: .15rem; }
+.fe-hint { font-size: .78rem; color: var(--muted); margin-top: .2rem; }
