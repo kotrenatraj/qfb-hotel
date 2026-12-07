@@ -213,7 +213,7 @@ async function loadContent() {
   }
   extras = saved.extras.map(x => ({ ...x }));
   renderExtras();
-  Object.entries(saved.texts).forEach(([k, v]) => $$(`[data-edit="${k}"]`).forEach(el => el.textContent = v));
+  Object.entries(saved.texts).forEach(([k, v]) => $$(`[data-edit="${k}"]`).forEach(el => el.textContent = String(v).replace(/[ \t]*\n\s*/g, '\n')));
   updateEmpty();
   imgSnap.forEach(s => { const d = s.data(); setImage(s.id, d.full, d.thumb); });
 
@@ -321,7 +321,7 @@ document.addEventListener('input', e => {
   const el = e.target.closest?.('[data-edit]');
   if (!el || !editing) return;
   // Paragraphs keep line breaks (one place/item per line); titles and tags stay single-line.
-  const val = (isMultiline(el) ? el.innerText : el.textContent).replace(/\u00a0/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
+  const val = (isMultiline(el) ? el.innerText : el.textContent).replace(/\u00a0/g, ' ').replace(/[ \t]*\n\s*/g, '\n').trim();
   pending.texts[el.dataset.edit] = val;
   if (!val) el.textContent = '';
   updateEmpty();
@@ -421,7 +421,7 @@ async function saveAll() {
     Object.assign(pending, { texts: {}, images: {}, adds: [], delStatic: new Set(), delDocs: new Set(), extras: false });
     setEditing(false);
     renderExtras();
-    Object.entries(texts).forEach(([k, v]) => $$(`[data-edit="${k}"]`).forEach(el => el.textContent = v));
+    Object.entries(texts).forEach(([k, v]) => $$(`[data-edit="${k}"]`).forEach(el => el.textContent = String(v).replace(/[ \t]*\n\s*/g, '\n')));
     updateEmpty();
     modal('Changes saved ✅',
       '<p>Your changes have been saved and will take effect for visitors shortly.</p><p><strong>Please refresh the page after a minute</strong> to see the updated website.</p>',
