@@ -589,3 +589,13 @@ body.owner-editing .legacy-tariff { display: block !important; opacity: .55; }
 .fe-total span, .fe-total strong { color: var(--maroon); font-weight: 700; }
 .fe-words { font-size: .76rem; font-style: italic; color: var(--muted); margin-top: .15rem; }
 .fe-hint { font-size: .78rem; color: var(--muted); margin-top: .2rem; }
+
+/* Edit mode: bigger, easier-to-tap tariff and GST boxes */
+body.owner-editing .tariff-card .num { display: inline-block; min-width: 3.2em; min-height: 1.6em; padding: .15em .45em; margin: .1em .15em; background: #fff8ec; border-radius: 6px; text-align: center; outline-offset: 1px; }
+body.owner-editing .tariff-card .tc-gst { font-size: 1rem; margin-top: .25rem; }
+body.owner-editing .tariff-card .tc-gst .num { min-width: 2.6em; font-size: 1.05rem; padding: .3em .5em; }
+body.owner-editing .tariff-card .tc-price .num { min-width: 4em; }
+@media (max-width: 760px) {
+  body.owner-editing .tariff-card { grid-template-columns: minmax(0,1fr); grid-template-areas: "name" "price" "gst" "per"; text-align: left; gap: .3rem; }
+  body.owner-editing .tariff-card .tc-price, body.owner-editing .tariff-card .tc-gst { text-align: left; }
+}
