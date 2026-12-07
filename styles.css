@@ -817,3 +817,18 @@ input, select, textarea, button, .btn, label, small, .om-small, .calc-words, .fe
 .enquiry-sec .contact-form { box-shadow: 0 10px 34px rgba(60,20,20,.12); border: 1px solid var(--line); }
 .contact-wrap { grid-template-columns: minmax(0,1fr) !important; max-width: 640px; }
 @media (max-width: 760px) { .enquiry-sec { padding-top: 1.6rem; padding-bottom: 1.6rem; } }
+
+/* Owner signed in: Log out in the quick-action bar */
+.mobile-bar .mb-logout[hidden] { display: none !important; }
+@media (max-width: 760px) {
+  body.owner-mode .mobile-bar { grid-template-columns: repeat(3, 1fr) 1.1fr 1fr; }
+  .mobile-bar .mb-logout { color: var(--muted); }
+}
+@media (max-width: 760px) {
+  body.owner-mode .mobile-bar { display: grid !important; }
+  body.owner-mode #owner-toolbar { bottom: calc(78px + env(safe-area-inset-bottom)); }
+  body.owner-mode #ot-out { display: none; }
+  body.owner-mode { padding-bottom: calc(140px + env(safe-area-inset-bottom)); }
+  body.owner-mode .site-footer { padding-bottom: calc(1.6rem + 140px); }
+  body.owner-mode .mobile-bar a { font-size: .66rem; }
+}

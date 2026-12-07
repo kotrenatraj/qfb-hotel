@@ -362,6 +362,8 @@ function buildToolbar(user) {
     if (pendingCount() && !confirmDiscard()) return;
     await fb.signOut(fb.auth); location.reload();
   };
+  const mbOut = $('#mb-logout');
+  if (mbOut) { mbOut.hidden = false; mbOut.onclick = e => { e.preventDefault(); $('#ot-out').click(); }; }
   $$('[data-owner-signin]').forEach(b => b.innerHTML = '<svg class="ic"><use href="#i-user"/></svg>Signed in');
 }
 function confirmDiscard() { return window.confirm('You have unsaved changes. Leave without saving?'); }
