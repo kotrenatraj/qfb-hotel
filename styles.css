@@ -498,3 +498,18 @@ body.owner-editing h2.is-empty { display: block !important; min-height: 1.4em; }
 /* Hint toast at the top so it never covers what is being typed */
 #owner-toast { top: 76px; bottom: auto; transform: translate(-50%, -20px); }
 #owner-toast.show { transform: translate(-50%, 0); }
+
+/* Custom sections: lines sit close together, little empty space */
+.custom-section { padding: 1.6rem 0 !important; }
+.custom-section .section-head { margin-bottom: 0; }
+.custom-section .section-head h2 { margin-bottom: .35rem; }
+.custom-section .section-head p,
+.custom-section .section-head .extra-p { margin: 0 !important; line-height: 1.5; }
+.custom-section + .custom-section { padding-top: .4rem !important; }
+.extra-slot:empty { display: none; }
+body.owner-editing .custom-section .section-head p { margin: 2px 0 !important; }
+body.owner-editing .custom-section { margin: .5rem 0; }
+@media (max-width: 760px) {
+  .custom-section { padding: 1.2rem 0 !important; }
+  .custom-section + .custom-section { padding-top: .2rem !important; }
+}
