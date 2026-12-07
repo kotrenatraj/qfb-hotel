@@ -9,7 +9,14 @@
 // =====================================================================
 
 // Paste the Firebase web config here (Firebase console > Project settings > Your apps).
-const FIREBASE_CONFIG = null;
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyCmQzqaoFYAJ7i2rsstCExFQWU3SDzSuvQ",
+  authDomain: "qfb-hotel-b522a.firebaseapp.com",
+  projectId: "qfb-hotel-b522a",
+  storageBucket: "qfb-hotel-b522a.firebasestorage.app",
+  messagingSenderId: "863554162911",
+  appId: "1:863554162911:web:aeaf71fd5c84b1c930d96a"
+};
 
 const OWNER_EMAIL = 'qfbhotel@gmail.com';
 const SDK = 'https://www.gstatic.com/firebasejs/12.19.0';
@@ -297,7 +304,7 @@ async function saveAll() {
       [{ label: 'Refresh now', onClick: () => location.reload() }, { label: 'Close', secondary: true }]);
   } catch (err) {
     console.error(err);
-    modal('Could not save', `<p>Something went wrong while saving. Please check your internet connection and try again.</p><p class="om-small">${esc(err.code || err.message || err)}</p>`);
+    modal('Could not save', `<p>${err.code === 'permission-denied' ? 'Saving was refused. In Firebase: Firestore Database > Rules, make sure the owner rules are published.' : 'Something went wrong while saving. Please check your internet connection and try again.'}</p><p class="om-small">${esc(err.code || err.message || err)}</p>`);
   } finally {
     refreshToolbar();
   }
@@ -321,7 +328,7 @@ async function signIn() {
         await fb.signInWithPopup(fb.auth, provider);
       } catch (err) {
         if (err.code !== 'auth/popup-closed-by-user' && err.code !== 'auth/cancelled-popup-request') {
-          modal('Sign-in failed', `<p>Please allow pop-ups for this site and try again.</p><p class="om-small">${esc(err.code || err.message)}</p>`);
+          modal('Sign-in failed', `<p>${err.code === 'auth/unauthorized-domain' ? 'This website address is not yet allowed. In Firebase: Authentication > Settings > Authorized domains, add kotrenatraj.github.io.' : err.code === 'auth/operation-not-allowed' ? 'Google sign-in is not switched on. In Firebase: Authentication > Sign-in method > Google > Enable.' : 'Please allow pop-ups for this site and try again.'}</p><p class="om-small">${esc(err.code || err.message)}</p>`);
         }
       }
     } }, { label: 'Cancel', secondary: true }]);
