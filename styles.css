@@ -832,3 +832,26 @@ input, select, textarea, button, .btn, label, small, .om-small, .calc-words, .fe
   body.owner-mode .site-footer { padding-bottom: calc(1.6rem + 140px); }
   body.owner-mode .mobile-bar a { font-size: .66rem; }
 }
+
+/* Desktop: one uniform content width for every section (mobile untouched) */
+@media (min-width: 961px) {
+  :root { --content-w: 1040px; }
+  .container { width: min(var(--content-w), 100% - 3rem); }
+  .section-head { max-width: 640px; }
+  .about { grid-template-columns: minmax(0, 380px) minmax(0, 1fr); gap: 3rem; }
+  /* Room: photos left, details right, full content width */
+  .room-feature { max-width: none; grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr); align-items: start; }
+  .rf-media { grid-template-columns: 1fr 1fr; padding: 12px; gap: 8px; align-content: start; }
+  .rf-media .rf-main { grid-column: 1 / -1; }
+  .rf-media button, .rf-media img { max-height: none; }
+  .rf-media .rf-main img { aspect-ratio: 4/3; }
+  .rf-body { padding: 1.6rem 1.8rem 1.8rem; }
+  /* Enquiry form and contact at the same width */
+  .enquiry-wrap { max-width: none; }
+  .contact-wrap { max-width: none; }
+  .contact { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 3rem; padding-inline: max(1.5rem, calc((100% - var(--content-w)) / 2)); align-items: stretch; }
+  .contact > .container { width: auto; margin: 0; }
+  .contact .map-wrap { margin-top: 0; display: flex; }
+  .contact .map-wrap iframe { height: auto; min-height: 380px; flex: 1; }
+  .gallery-grid { max-width: none; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
+}
