@@ -124,11 +124,8 @@ const today = new Date().toISOString().split('T')[0];
 form.elements.checkin.min = today;
 
 // ---------- Enquiry form ----------
-// Paste the Web3Forms access key for qfbhotel@gmail.com here (get one free at https://web3forms.com).
-// While it is empty, "Send Enquiry" sends the details on WhatsApp instead, so no enquiry is lost.
-const WEB3FORMS_KEY = 'dc3e5f78-1977-4621-87a2-dc470ba55bfb';
 // EmailJS sends the enquiry email through the hotel's own Gmail (https://www.emailjs.com).
-// Fill in the three values from the EmailJS dashboard; while they are empty, Web3Forms is used.
+// While any of the three values is empty, "Send Enquiry" opens WhatsApp instead, so no enquiry is lost.
 const EMAILJS = { serviceId: 'service_un8g72h', templateId: 'template_ujew50k', publicKey: 'PsjSd9nXZzN6UcGOT' };
 // Google reCAPTCHA v2 ("I'm not a robot"). Paste the Site Key here; EmailJS then checks every
 // enquiry on its own servers (template Settings > Enable reCAPTCHA V2 verification + Secret Key),
@@ -225,7 +222,7 @@ form.addEventListener('submit', async e => {
   if (captchaOn() && !captcha) return captchaAsk(captchaId === null
     ? 'The robot check is still loading. Please wait a moment, or call +91 83105 16238.'
     : 'Please tick \u201cI\u2019m not a robot\u201d, then press Send Enquiry.');
-  if (!WEB3FORMS_KEY) {
+  if (!(EMAILJS.serviceId && EMAILJS.templateId && EMAILJS.publicKey)) {
     sendWhatsApp();
     setStatus('Opening WhatsApp with your enquiry. Just press send there.', 'ok');
     return;
@@ -243,9 +240,8 @@ form.addEventListener('submit', async e => {
   // 1) Save a copy for the owner (shown under "Enquiries" after sign-in)
   const saved = (window.qfbSaveEnquiry ? window.qfbSaveEnquiry(record) : Promise.reject(new Error('not ready')))
     .then(() => true, err => { console.warn('Enquiry not saved', err); return false; });
-  // 2) Email it: EmailJS (hotel Gmail) when set up, otherwise Web3Forms
-  const emailed = (EMAILJS.serviceId && EMAILJS.templateId && EMAILJS.publicKey
-    ? fetch('https://api.emailjs.com/api/v1.0/email/send', {
+  // 2) Email it through EmailJS (hotel Gmail)
+  const emailed = fetch('https://api.emailjs.com/api/v1.0/email/send', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ service_id: EMAILJS.serviceId, template_id: EMAILJS.templateId, user_id: EMAILJS.publicKey,
@@ -253,9 +249,7 @@ form.addEventListener('submit', async e => {
       }).then(async r => {
         if (!r.ok && captcha && /captcha/i.test(await r.text().catch(() => ''))) return 'captcha';
         return r.ok;
-      })
-    : sendWeb3Forms(f)
-  ).catch(err => { console.warn('Enquiry email failed', err); return false; });
+      }).catch(err => { console.warn('Enquiry email failed', err); return false; });
   const [okSaved, okEmailed] = await Promise.all([saved, emailed]);
   captchaReset();
   if (okEmailed === 'captcha') {
@@ -281,20 +275,6 @@ form.addEventListener('submit', async e => {
   enqGuardApply();
 });
 
-async function sendWeb3Forms(f) {
-  // First line of the email body (Web3Forms' own intro line can only be changed on a paid plan)
-  const payload = { booking_enquiry: 'A new booking enquiry has been submitted on the QFB Hotel website.', ...Object.fromEntries(f.entries()) };
-  payload.access_key = WEB3FORMS_KEY;
-  payload.subject = 'New booking enquiry - QFB Hotel website';
-  payload.from_name = 'QFB Hotel Website';
-  const res = await fetch('https://api.web3forms.com/submit', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-    body: JSON.stringify(payload)
-  });
-  const data = await res.json().catch(() => ({}));
-  return !!(res.ok && data.success);
-}
 
 
 // =====================================================================
