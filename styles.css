@@ -922,3 +922,13 @@ body.owner-editing .room-photos.is-empty-rooms .food-grid::before { content: "No
 /* Standard Room without any card photos: details use the full card width */
 .rf-media[hidden] { display: none !important; }
 .room-feature.no-media { grid-template-columns: minmax(0, 1fr) !important; max-width: 760px; }
+/* Owner: saved enquiries list */
+.enq-list { max-height: 60vh; overflow-y: auto; display: grid; gap: .6rem; margin: 0 -.3rem; padding: 0 .3rem; }
+.enq { border: 1px solid var(--line); border-radius: 10px; padding: .7rem .8rem; font-size: .85rem; display: grid; gap: .2rem; position: relative; }
+.enq-top { display: flex; justify-content: space-between; gap: .5rem; }
+.enq-top span { color: var(--muted); font-size: .75rem; white-space: nowrap; }
+.enq a { color: var(--maroon); }
+.enq-small { color: var(--muted); font-size: .78rem; }
+.enq-msg { background: var(--cream); border-radius: 6px; padding: .35rem .5rem; white-space: pre-wrap; }
+.enq-del { justify-self: end; border: 1px solid var(--line); background: #fff; color: #b3261e; border-radius: 999px; font: inherit; font-size: .75rem; padding: .2rem .7rem; cursor: pointer; }
+#owner-modal .om-box:has(.enq-list) { max-width: 520px; }

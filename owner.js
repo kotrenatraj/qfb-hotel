@@ -460,6 +460,60 @@ function menuEditButton(on) {
   actions.after(b);
 }
 
+// ---------- Enquiries: every enquiry is also saved in Firestore ("enquiries") ----------
+// Visitors can only add one; only the owner can read or delete them (see Firestore rules).
+window.qfbSaveEnquiry = async data => {
+  if (!FIREBASE_CONFIG) throw new Error('no firebase');
+  const f = await loadFirebase();
+  const clean = {};
+  Object.entries(data).forEach(([k, v]) => { clean[k] = String(v ?? '').slice(0, 1500); });
+  await f.addDoc(f.collection(f.db, 'enquiries'), { ...clean, createdAt: f.serverTimestamp() });
+};
+
+async function fetchEnquiries() {
+  const { db, getDocs, collection, query, orderBy, limit } = fb;
+  return getDocs(query(collection(db, 'enquiries'), orderBy('createdAt', 'desc'), limit(200)));
+}
+async function countEnquiries() {
+  try {
+    const snap = await fetchEnquiries();
+    let n = 0; snap.forEach(() => n++);
+    const b = $('#ot-enq');
+    if (b) b.textContent = `Enquiries (${n})`;
+  } catch (err) { console.warn('Enquiries not readable yet (check Firestore rules)', err); }
+}
+async function showEnquiries() {
+  let snap;
+  try { snap = await fetchEnquiries(); }
+  catch (err) {
+    modal('Enquiries', `<p>Saved enquiries could not be opened. In Firebase: Firestore Database &gt; Rules, publish the rules from the website instructions.</p><p class="om-small">${esc(err.code || err.message || err)}</p>`);
+    return;
+  }
+  const when = ts => ts?.toDate ? ts.toDate().toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
+  const nice = iso => iso ? new Date(iso + 'T00:00:00').toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' }) : '';
+  const rows = [];
+  snap.forEach(s => {
+    const d = s.data();
+    const tel = (d.phone || '').replace(/[^\d+]/g, '');
+    rows.push(`<div class="enq" data-id="${esc(s.id)}">
+      <div class="enq-top"><strong>${esc(d.name || '(no name)')}</strong><span>${esc(when(d.createdAt))}</span></div>
+      <div>${tel ? `<a href="tel:${esc(tel)}">${esc(d.phone)}</a>` : ''}${d.email ? ` · <a href="mailto:${esc(d.email)}">${esc(d.email)}</a>` : ''}</div>
+      <div>${esc(d.occupancy || '')}${d.checkin ? ` · ${esc(nice(d.checkin))} → ${esc(nice(d.checkout))}` : ''}${d.nights ? ` (${esc(d.nights)} night${d.nights === '1' ? '' : 's'})` : ''}</div>
+      ${d.estimate ? `<div class="enq-small">${esc(d.estimate)}</div>` : ''}
+      ${d.guests ? `<div class="enq-small">Guests: ${esc(d.guests)}</div>` : ''}
+      ${d.message ? `<div class="enq-msg">${esc(d.message)}</div>` : ''}
+      <button type="button" class="enq-del">Delete</button>
+    </div>`);
+  });
+  modal(`Enquiries (${rows.length})`, rows.length ? `<div class="enq-list">${rows.join('')}</div>` : '<p>No enquiries yet.</p>', [{ label: 'Close' }]);
+  $$('#owner-modal .enq-del').forEach(btn => btn.onclick = async () => {
+    const row = btn.closest('.enq');
+    if (!window.confirm('Delete this enquiry?')) return;
+    try { await fb.deleteDoc(fb.doc(fb.db, 'enquiries', row.dataset.id)); row.remove(); countEnquiries(); }
+    catch (err) { toast('Could not delete: ' + (err.code || err.message)); }
+  });
+}
+
 // ---------- Owner mode ----------
 function pendingCount() {
   return Object.keys(pending.texts).length + Object.keys(pending.images).length +
@@ -517,12 +571,15 @@ function buildToolbar(user) {
   bar.innerHTML = `
         <button type="button" id="ot-edit" class="ot-btn">Edit page</button>
     <button type="button" id="ot-add" class="ot-btn">+ Photos</button>
+    <button type="button" id="ot-enq" class="ot-btn">Enquiries</button>
     <button type="button" id="ot-save" class="ot-btn ot-primary" disabled>Save changes</button>
     <button type="button" id="ot-out" class="ot-btn ot-ghost">Sign out</button>`;
   document.body.appendChild(bar);
 
   $('#ot-edit').onclick = () => setEditing(!editing);
   $('#ot-add').onclick = choosePhotoPlace;
+  $('#ot-enq').onclick = showEnquiries;
+  countEnquiries();
   $('#ot-save').onclick = saveAll;
   $('#ot-out').onclick = async () => {
     if (pendingCount() && !confirmDiscard()) return;
