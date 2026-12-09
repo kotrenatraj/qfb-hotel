@@ -85,16 +85,20 @@ const guestRows = document.getElementById('guest-rows');
 const renderGuests = () => {
   const n = { 'Single occupancy': 1, 'Double occupancy': 2, 'Triple occupancy': 3 }[form.elements.occupancy.value] || 1;
   const old = {};
-  guestRows.querySelectorAll('input').forEach(i => old[i.name] = i.value);
+  guestRows.querySelectorAll('input, select').forEach(i => old[i.name] = i.value);
   guestRows.innerHTML = '';
   for (let i = 1; i <= n; i++) {
     const row = document.createElement('div');
     row.className = 'guest-row';
     row.innerHTML = `<span class="gn">${i}</span>
-      <input type="text" name="guest${i}_name" placeholder="Name" aria-label="Guest ${i} name" autocomplete="off">
-      <input type="tel" name="guest${i}_mobile" placeholder="Mobile" aria-label="Guest ${i} mobile" inputmode="tel" pattern="[0-9+()\\-\\s]{7,}" title="Please enter a valid mobile number" autocomplete="off">`;
+      <div class="guest-fields">
+        <input type="text" name="guest${i}_name" placeholder="Guest ${i} name" aria-label="Guest ${i} name" autocomplete="off">
+        <span class="phone-wrap"><span class="cc-pick"><span class="cc-face" aria-hidden="true">🇮🇳 +91</span><select name="guest${i}_cc" aria-label="Guest ${i} country code"></select></span><input type="tel" name="guest${i}_mobile" placeholder="Mobile (optional)" aria-label="Guest ${i} mobile" inputmode="numeric" maxlength="18" autocomplete="off"></span>
+        <small class="field-err" aria-live="polite"></small>
+      </div>`;
     guestRows.appendChild(row);
-    row.querySelectorAll('input').forEach(inp => { if (old[inp.name]) inp.value = old[inp.name]; });
+    if (window.qfbWireGuestPhone) window.qfbWireGuestPhone(row, old[`guest${i}_cc`]);
+    row.querySelectorAll('input').forEach(inp => { if (old[inp.name]) { inp.value = old[inp.name]; inp.dispatchEvent(new Event('input')); } });
   }
 };
 form.elements.occupancy.addEventListener('change', renderGuests);
@@ -538,6 +542,11 @@ function enqData() {
   const f = new FormData(form);
   f.set('phone', fullPhone());
   f.delete('phone_cc');
+  [1, 2, 3].forEach(i => {
+    const inp = form.elements[`guest${i}_mobile`];
+    if (inp && inp.qfbFull) f.set(`guest${i}_mobile`, inp.qfbFull());
+    f.delete(`guest${i}_cc`);
+  });
   return f;
 }
 
@@ -654,3 +663,49 @@ enqGuardApply();
   form.addEventListener('reset', () => setTimeout(() => { syncFace(); showPreview(); }, 0));
   syncFace(); showPreview();
 })();
+
+// ---------- Guest Details mobiles: same country code + number box as Your Mobile ----------
+function groupPhoneDigits(c, d) {
+  if (c.iso === 'IN') return d.length > 5 ? d.slice(0, 5) + ' ' + d.slice(5) : d;
+  if (c.len[0] === 8) return d.replace(/^(\d{4})(?=\d)/, '$1 ');
+  return d.replace(/^(\d{3})(\d{1,3})?(\d*)$/, (m, a, b2, r) => [a, b2, r].filter(Boolean).join(' '));
+}
+window.qfbWireGuestPhone = (row, ccIndex) => {
+  const sel = row.querySelector('select'), inp = row.querySelector('input[type=tel]');
+  const face = row.querySelector('.cc-face'), wrap = row.querySelector('.phone-wrap'), err = row.querySelector('.field-err');
+  PHONE_CC.forEach((c, i) => sel.add(new Option(`${flag(c.iso)} +${c.cc}  ${c.name}`, String(i))));
+  sel.value = ccIndex && PHONE_CC[+ccIndex] ? ccIndex : '0';
+  const cc = () => PHONE_CC[+sel.value] || PHONE_CC[0];
+  const digits = () => {
+    let d = inp.value.replace(/\D/g, ''); const c = cc();
+    if (d.length > Math.max(...c.len) && d.startsWith(c.cc)) d = d.slice(c.cc.length);
+    if (d.length === Math.max(...c.len) + 1 && d.startsWith('0')) d = d.slice(1);
+    return d;
+  };
+  const check = show => {
+    const c = cc(), d = digits();
+    let msg = '';
+    if (d && (!c.len.includes(d.length) || !c.re.test(d))) {
+      msg = c.iso === 'IN' ? 'Enter a valid 10-digit Indian mobile number (starts with 6, 7, 8 or 9).'
+        : `Enter a valid ${c.name} mobile number (${c.len.join(' or ')} digits, without +${c.cc}).`;
+    }
+    inp.setCustomValidity(msg);
+    wrap.classList.toggle('ok', !!d && !msg);
+    wrap.classList.toggle('bad', !!msg && show);
+    err.textContent = show ? msg : '';
+  };
+  const sync = () => { const c = cc(); face.textContent = `${flag(c.iso)} +${c.cc}`; };
+  inp.addEventListener('input', () => {
+    const atEnd = inp.selectionStart === inp.value.length || document.activeElement !== inp;
+    const raw = inp.value.replace(/[^\d]/g, '');
+    const want = groupPhoneDigits(cc(), raw);
+    if (atEnd && want !== inp.value) inp.value = want;
+    check(wrap.classList.contains('bad'));
+  });
+  inp.addEventListener('blur', () => check(true));
+  inp.addEventListener('invalid', () => check(true));
+  sel.addEventListener('change', () => { sync(); inp.dispatchEvent(new Event('input')); check(!!inp.value); });
+  inp.qfbFull = () => { const d = digits(); if (!d) return ''; const c = cc(); return c.iso === 'IN' ? `+91 ${d.slice(0, 5)} ${d.slice(5)}` : `+${c.cc} ${d}`; };
+  sync(); check(false);
+};
+guestRows.querySelectorAll('.guest-row').forEach(r => { if (!r.querySelector('select option')) window.qfbWireGuestPhone(r); });

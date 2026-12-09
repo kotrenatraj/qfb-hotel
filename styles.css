@@ -1382,3 +1382,14 @@ h2 { font-size: clamp(1.45rem, 1.1rem + 1.5vw, 2.05rem) !important; letter-spaci
   .contact-form .form-stay .n-btn { width: 30px !important; }
   .contact-form .form-stay .n-val { font-size: .82rem; }
 }
+
+/* Guest Details: name on top, mobile (with country code) underneath, full width */
+.guest-row { grid-template-columns: 1.4rem minmax(0, 1fr) !important; align-items: start !important; gap: .5rem !important; }
+.guest-row .gn { display: grid; place-items: center; width: 1.4rem; height: 1.4rem; margin-top: .6rem; border-radius: 50%;
+  background: linear-gradient(180deg, #a3342d, var(--maroon)); color: #fff !important; font-size: .72rem !important; box-shadow: 0 2px 0 #4a0f0f; }
+.guest-fields { display: grid; gap: .4rem; min-width: 0; }
+.guest-row + .guest-row { padding-top: .55rem; border-top: 1px dashed var(--line); }
+.contact-form .guest-fields .phone-wrap input { font-size: 16px !important; font-weight: 600; letter-spacing: .05em; font-variant-numeric: tabular-nums; }
+.contact-form .guest-fields .phone-wrap input::placeholder { font-weight: 400; letter-spacing: 0; }
+.contact-form .cc-pick select { position: absolute; inset: 0; width: 100% !important; height: 100%; min-height: 0 !important;
+  opacity: 0; cursor: pointer; padding: 0 !important; border: 0 !important; font-size: 16px !important; }
