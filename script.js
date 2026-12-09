@@ -644,6 +644,8 @@ function enqGuardApply() {
   form.classList.toggle('enq-closed', mailDone && waDone);
   document.getElementById('email-send').hidden = mailDone;
   document.getElementById('wa-send').hidden = mailDone && waDone;
+  // After 2 WhatsApp enquiries, every WhatsApp link on the page goes too (bottom bar, Contact)
+  document.documentElement.classList.toggle('wa-closed', waDone);
   const cur = document.getElementById('enq-guard-note');
   if (mailDone && waDone) enqGuardNote('Thank you, we already have your enquiries and will be in touch soon. For anything urgent, please call <a href="tel:+918310516238">+91 83105 16238</a>.', 'limit');
   else if (mailDone) enqGuardNote('You have already sent us <b>2 enquiries</b>. To reach us again, please tap <b>Send on WhatsApp</b> below, or call <a href="tel:+918310516238">+91 83105 16238</a>.', 'limit');
@@ -676,6 +678,10 @@ function enqGuardRecord(sig, channel) {
   sent.push({ t: Date.now(), s: sig, p: enqPhoneKey(), c: channel === 'w' ? 'w' : 'e' });
   try { localStorage.setItem(ENQ_GUARD.key, JSON.stringify(sent.slice(-20))); } catch (e) {}
 }
+document.addEventListener('click', e => {
+  const a = e.target.closest('a[href^="https://wa.me"]');
+  if (a && document.documentElement.classList.contains('wa-closed')) e.preventDefault();
+}, true);
 // Clear a "same enquiry" / "please wait" note as soon as something changes
 form.addEventListener('input', () => { const n = document.getElementById('enq-guard-note'); if (n && !n.classList.contains('limit')) enqGuardNote(''); enqGuardApply(); });
 form.addEventListener('change', () => enqGuardApply());
