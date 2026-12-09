@@ -1471,7 +1471,6 @@ h2 { font-size: clamp(1.45rem, 1.1rem + 1.5vw, 2.05rem) !important; letter-spaci
 .contact-form > .mail-alt { grid-column: 1 / -1; margin: -.15rem 0 0; text-align: center; font-size: .85rem; color: var(--muted); }
 .mail-alt a { display: inline-flex; align-items: center; gap: .1rem; color: var(--maroon); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 .mail-alt a .ic { width: 15px; height: 15px; margin-right: .3em; }
-.enq-quiet .mail-alt { display: none; }
 
 /* WhatsApp buttons in the same emerald green as Send an Enquiry / Open Menu */
 .contact-actions a.btn-gold[href^="https://wa.me"] {
