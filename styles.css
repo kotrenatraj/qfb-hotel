@@ -1465,3 +1465,7 @@ h2 { font-size: clamp(1.45rem, 1.1rem + 1.5vw, 2.05rem) !important; letter-spaci
 .contact-form > #wa-send:hover { color: #fff !important; background-image: linear-gradient(180deg, #33ab8d 0%, #168468 50%, #0f6852 100%) !important; }
 .contact-form > #wa-send .ic { width: 1.15em !important; height: 1.15em !important; margin-right: .2em; }
 @media (max-width: 760px) { .contact-form > #wa-send { width: 250px !important; font-size: .9rem !important; padding: .65rem .8rem !important; } }
+
+/* Hourglass WhatsApp number is a tappable link */
+a.egc-num { text-decoration: none; cursor: pointer; }
+a.egc-num:hover { background: #d9f5e3; }
