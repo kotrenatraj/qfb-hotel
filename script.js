@@ -54,8 +54,8 @@ document.addEventListener('click', e => {
   const btn = e.target.closest(LB_SEL);
   if (!btn || document.body.classList.contains('owner-editing')) return;
   // Menu pages browse among themselves; photos browse among photos.
-  const group = btn.closest('.menu-pages');
-  items = group ? [...group.querySelectorAll('button[data-full]')] : [...document.querySelectorAll(LB_SEL)].filter(b => !b.closest('.menu-pages'));
+  const group = btn.closest('.menu-pages, .food-grid');
+  items = group ? [...group.querySelectorAll('button[data-full]')] : [...document.querySelectorAll(LB_SEL)].filter(b => !b.closest('.menu-pages, .food-grid'));
   openLb(items.indexOf(btn));
 });
 lb.querySelector('.lb-close').onclick = closeLb;

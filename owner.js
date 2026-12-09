@@ -266,9 +266,13 @@ async function loadContent() {
   updateTariffs();
   imgSnap.forEach(s => { const d = s.data(); setImage(s.id, d.full, d.thumb); });
 
-  const grid = $('#gallery-grid');
+  const grid = $('#gallery-grid'), foodGrid = $('#food-grid');
   saved.hiddenGallery.forEach(path => $$(`button[data-full="${CSS.escape(path)}"]`, grid).forEach(b => b.remove()));
-  galSnap.forEach(s => { const d = s.data(); grid.appendChild(galleryButton(d.full, d.thumb, d.alt, { gid: s.id })); });
+  galSnap.forEach(s => {
+    const d = s.data();
+    (d.album === 'food' && foodGrid ? foodGrid : grid).appendChild(galleryButton(d.full, d.thumb, d.alt, { gid: s.id }));
+  });
+  updateFoodPhotos();
   loadMenu().catch(err => console.warn('Menu load failed', err));
 }
 
@@ -452,7 +456,7 @@ function refreshToolbar() {
 }
 
 function addDeleteBadges() {
-  $$('#gallery-grid button[data-full]').forEach(b => {
+  $$('#gallery-grid button[data-full], #food-grid button[data-full]').forEach(b => {
     if ($('.g-del', b)) return;
     const x = document.createElement('span');
     x.className = 'g-del'; x.textContent = '✕'; x.title = 'Remove photo';
@@ -470,6 +474,7 @@ function setEditing(on) {
   if (on) addDeleteBadges(); else $$('.g-del').forEach(x => x.remove());
   addButtons(on);
   menuEditButton(on);
+  updateFoodPhotos();
   updateEmpty();
   updateSectionLabels();
   renderInlineLists();
@@ -489,7 +494,7 @@ function buildToolbar(user) {
   document.body.appendChild(bar);
 
   $('#ot-edit').onclick = () => setEditing(!editing);
-  $('#ot-add').onclick = addGalleryPhotos;
+  $('#ot-add').onclick = () => addGalleryPhotos();
   $('#ot-save').onclick = saveAll;
   $('#ot-out').onclick = async () => {
     if (pendingCount() && !confirmDiscard()) return;
@@ -541,7 +546,7 @@ document.addEventListener('click', async e => {
     if (b.dataset.gid) pending.delDocs.add(b.dataset.gid);
     else if (b.dataset.tmp) pending.adds = pending.adds.filter(a => a.tmp !== b.dataset.tmp);
     else pending.delStatic.add(b.dataset.full);
-    b.remove(); refreshToolbar(); toast('Photo removed. Press Save to confirm.');
+    b.remove(); updateFoodPhotos(); refreshToolbar(); toast('Photo removed. Press Save to confirm.');
     return;
   }
   if (e.target.closest('#menu-pages button')) { e.preventDefault(); e.stopPropagation(); replaceMenuPdf(); return; }
@@ -561,21 +566,41 @@ document.addEventListener('click', async e => {
   if (e.target.closest('a[href], [data-edit]')) e.preventDefault();
 }, true);
 
-async function addGalleryPhotos() {
+// album: undefined for the main Gallery, 'food' for the food photos under Restaurant
+async function addGalleryPhotos(album) {
   const files = await pickFiles(true);
   if (!files.length) return;
   toast(`Preparing ${files.length} photo(s)...`);
-  const grid = $('#gallery-grid');
+  const food = album === 'food';
+  const grid = $(food ? '#food-grid' : '#gallery-grid');
+  const alt = food ? 'QFB Hotel restaurant dish' : 'QFB Hotel photo';
   for (const f of files) {
     const [full, thumb] = await Promise.all([makeFull(f), makeThumb(f)]);
     const tmp = 't' + Date.now() + Math.random().toString(36).slice(2, 6);
-    pending.adds.push({ tmp, full, thumb });
-    grid.appendChild(galleryButton(full, thumb, 'QFB Hotel photo', { tmp }));
+    pending.adds.push({ tmp, full, thumb, album, alt });
+    grid.appendChild(galleryButton(full, thumb, alt, { tmp }));
   }
   if (!editing) setEditing(true); else addDeleteBadges();
+  updateFoodPhotos();
   refreshToolbar();
-  $('#gallery').scrollIntoView({ behavior: 'smooth' });
-  toast('Photos added to the gallery. Press Save to publish.');
+  (food ? grid : $('#gallery')).scrollIntoView({ behavior: 'smooth', block: food ? 'center' : 'start' });
+  toast(food ? 'Food photos added. Press Save to publish.' : 'Photos added to the gallery. Press Save to publish.');
+}
+
+// Food photos block: hidden from visitors until it has photos; always shown while editing.
+function updateFoodPhotos() {
+  const box = $('#food-photos');
+  if (!box) return;
+  const has = !!$('#food-grid button[data-full]');
+  box.hidden = !editing && !has;
+  box.classList.toggle('is-empty-food', !has);
+  $$('.food-add', box).forEach(b => b.remove());
+  if (!editing) return;
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'food-add';
+  b.textContent = has ? '+ Add more food photos' : '+ Add food photos';
+  b.onclick = e => { e.preventDefault(); e.stopPropagation(); addGalleryPhotos('food'); };
+  box.appendChild(b);
 }
 
 async function saveAll() {
@@ -600,7 +625,7 @@ async function saveAll() {
     }
     let order = Date.now();
     for (const a of pending.adds) {
-      const ref = await addDoc(collection(db, 'gallery'), { full: a.full, thumb: a.thumb, alt: 'QFB Hotel photo', order: order++, createdAt: serverTimestamp() });
+      const ref = await addDoc(collection(db, 'gallery'), { full: a.full, thumb: a.thumb, alt: a.alt || 'QFB Hotel photo', ...(a.album ? { album: a.album } : {}), order: order++, createdAt: serverTimestamp() });
       $$(`button[data-tmp="${a.tmp}"]`).forEach(b => { delete b.dataset.tmp; b.dataset.gid = ref.id; });
     }
     for (const id of pending.delDocs) await deleteDoc(doc(db, 'gallery', id));

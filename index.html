@@ -18,7 +18,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="preload" as="image" href="images/hero-mobile.jpg" media="(max-width: 760px)">
   <link rel="preload" as="image" href="images/hero.jpg" media="(min-width: 761px)">
-  <link rel="stylesheet" href="styles.css?v=202612091300">
+  <link rel="stylesheet" href="styles.css?v=202612091400">
 </head>
 <body>
 
@@ -242,6 +242,11 @@
         <a class="btn btn-outline-dark btn-small" id="menu-download" href="menu/QFB-Menu.pdf" download="QFB-Hotel-Menu.pdf">Download</a>
         <a class="btn btn-outline-dark btn-small" href="tel:+918310516238"><svg class="ic"><use href="#i-phone"/></svg>Call to Order</a>
       </div>
+      <div class="food-photos" id="food-photos" hidden>
+        <h3 data-edit="food_title">From Our Kitchen</h3>
+        <p data-edit="food_text">Tap any dish to see it larger.</p>
+        <div class="gallery-grid food-grid" id="food-grid"></div>
+      </div>
     </div>
   </section>
 
@@ -343,7 +348,7 @@
     <button class="lb-next" aria-label="Next photo">&#8250;</button>
   </div>
 
-  <script src="script.js?v=202612091300"></script>
-  <script type="module" src="owner.js?v=202612091300"></script>
+  <script src="script.js?v=202612091400"></script>
+  <script type="module" src="owner.js?v=202612091400"></script>
 </body>
 </html>
