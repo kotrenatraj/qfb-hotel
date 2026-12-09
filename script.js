@@ -130,6 +130,38 @@ const WEB3FORMS_KEY = 'dc3e5f78-1977-4621-87a2-dc470ba55bfb';
 // EmailJS sends the enquiry email through the hotel's own Gmail (https://www.emailjs.com).
 // Fill in the three values from the EmailJS dashboard; while they are empty, Web3Forms is used.
 const EMAILJS = { serviceId: 'service_un8g72h', templateId: 'template_ujew50k', publicKey: 'PsjSd9nXZzN6UcGOT' };
+// Google reCAPTCHA v2 ("I'm not a robot"). Paste the Site Key here; EmailJS then checks every
+// enquiry on its own servers (template Settings > Enable reCAPTCHA V2 verification + Secret Key),
+// so emails without a ticked box are refused even if someone changes this page's code.
+// While it is empty, no box is shown and enquiries are sent as before.
+const RECAPTCHA_SITE_KEY = '';
+let captchaId = null;
+const captchaOn = () => !!RECAPTCHA_SITE_KEY;
+function captchaRender() {
+  const box = document.getElementById('captcha-box');
+  if (!box || captchaId !== null || !window.grecaptcha || !grecaptcha.render) return;
+  box.hidden = false;
+  captchaId = grecaptcha.render(box.querySelector('.captcha-slot'), {
+    sitekey: RECAPTCHA_SITE_KEY,
+    callback: () => box.classList.remove('need'),
+    'expired-callback': () => grecaptcha.reset(captchaId)
+  });
+}
+window.qfbCaptchaReady = captchaRender;
+if (captchaOn()) {
+  const s = document.createElement('script');
+  s.src = 'https://www.google.com/recaptcha/api.js?render=explicit&onload=qfbCaptchaReady';
+  s.async = true; s.defer = true;
+  document.head.appendChild(s);
+}
+const captchaToken = () => (captchaId !== null && window.grecaptcha ? grecaptcha.getResponse(captchaId) : '');
+const captchaReset = () => { if (captchaId !== null && window.grecaptcha) grecaptcha.reset(captchaId); };
+function captchaAsk(msg) {
+  const box = document.getElementById('captcha-box');
+  box.classList.add('need');
+  box.querySelector('.captcha-msg').textContent = msg;
+  box.scrollIntoView({ block: 'center', behavior: 'smooth' });
+}
 
 const statusEl = document.getElementById('form-status');
 const setStatus = (msg, cls) => { statusEl.textContent = msg; statusEl.className = 'form-status ' + (cls || ''); };
@@ -189,6 +221,10 @@ form.addEventListener('submit', async e => {
   if (guard === 'bot') { setStatus('Thank you! Your enquiry has been sent. We will call you shortly.', 'ok'); return; }
   if (guard !== 'ok') return;
   const sendSig = enqSignature();
+  const captcha = captchaOn() ? captchaToken() : '';
+  if (captchaOn() && !captcha) return captchaAsk(captchaId === null
+    ? 'The robot check is still loading. Please wait a moment, or call +91 83105 16238.'
+    : 'Please tick \u201cI\u2019m not a robot\u201d, then press Send Enquiry.');
   if (!WEB3FORMS_KEY) {
     sendWhatsApp();
     setStatus('Opening WhatsApp with your enquiry. Just press send there.', 'ok');
@@ -213,11 +249,19 @@ form.addEventListener('submit', async e => {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ service_id: EMAILJS.serviceId, template_id: EMAILJS.templateId, user_id: EMAILJS.publicKey,
-          template_params: { ...record, enquiry_text: enquiryText() } })
-      }).then(r => r.ok)
+          template_params: { ...record, enquiry_text: enquiryText(), ...(captcha ? { 'g-recaptcha-response': captcha } : {}) } })
+      }).then(async r => {
+        if (!r.ok && captcha && /captcha/i.test(await r.text().catch(() => ''))) return 'captcha';
+        return r.ok;
+      })
     : sendWeb3Forms(f)
   ).catch(err => { console.warn('Enquiry email failed', err); return false; });
   const [okSaved, okEmailed] = await Promise.all([saved, emailed]);
+  captchaReset();
+  if (okEmailed === 'captcha') {
+    btn.disabled = false; btn.textContent = 'Send Enquiry';
+    return captchaAsk('The robot check timed out. Please tick \u201cI\u2019m not a robot\u201d again and press Send Enquiry.');
+  }
   if (!okEmailed) {
     // e.g. the email service's monthly limit is used up: never show "sent" when no email went out
     btn.disabled = false; btn.textContent = 'Send Enquiry';

@@ -1433,3 +1433,12 @@ h2 { font-size: clamp(1.45rem, 1.1rem + 1.5vw, 2.05rem) !important; letter-spaci
   hyphenate-limit-chars: 7 3 3; overflow-wrap: break-word; word-spacing: -.01em;
 }
 .section-head > p:not(.inline-list), .custom-section .section-head > p:not(.inline-list), .contact-info .lead { text-align-last: center; }
+
+/* Google reCAPTCHA "I'm not a robot" box, centred above Send Enquiry */
+.contact-form > .captcha-box { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: center; gap: .3rem; }
+.contact-form > .captcha-box[hidden] { display: none; }
+.captcha-slot { min-height: 78px; border-radius: 4px; transition: box-shadow .2s; }
+.captcha-msg { display: none; color: #b3261e; font-size: .8rem; text-align: center; }
+.captcha-box.need .captcha-msg { display: block; }
+.captcha-box.need .captcha-slot { box-shadow: 0 0 0 2px #fff, 0 0 0 4px #b3261e; }
+@media (max-width: 340px) { .captcha-slot { transform: scale(.88); transform-origin: center top; margin-bottom: -9px; } }
