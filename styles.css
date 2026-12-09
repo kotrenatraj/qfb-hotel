@@ -1453,3 +1453,14 @@ h2 { font-size: clamp(1.45rem, 1.1rem + 1.5vw, 2.05rem) !important; letter-spaci
 /* Once a guest has sent 2 WhatsApp enquiries, WhatsApp links are removed everywhere */
 .wa-closed a[href^="https://wa.me"] { display: none !important; }
 @media (max-width: 760px) { .wa-closed .mobile-bar { grid-template-columns: repeat(2, 1fr) 1.2fr !important; } }
+
+/* Quiet hand-off once a guest has used their enquiries: Call Now + number to WhatsApp */
+.enq-guard-note.quiet { display: flex; flex-direction: column; align-items: center; gap: .6rem; padding: 1rem .9rem; font-size: .9rem;
+  background: #fbf6ee; border-color: var(--line); color: var(--ink); }
+.enq-guard-note.quiet .q-line { max-width: 34ch; line-height: 1.5; }
+.enq-guard-note.quiet .q-call { width: 220px; max-width: 100%; gap: .45rem; text-decoration: none; color: #fff; }
+.enq-guard-note.quiet .q-call .ic { width: 18px; height: 18px; }
+.enq-guard-note.quiet .q-num { display: inline-flex; align-items: center; font-size: 1.1rem; font-weight: 700; color: #128c4a;
+  background: #eafaf0; border: 1px solid #bfe9cf; border-radius: 999px; padding: .3rem .95rem; letter-spacing: .02em; }
+.enq-guard-note.quiet .q-num .ic { width: 18px; height: 18px; }
+.enq-quiet .enq-guide { display: none !important; }

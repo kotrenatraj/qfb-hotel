@@ -603,9 +603,9 @@ function enqData() {
 // ---------- Enquiry protection: repeats, limits and bots ----------
 // - The same enquiry (nothing changed) can't be sent twice
 // - 2 minutes between enquiries from the same phone/browser
-// - At most 2 enquiries per guest (this browser or the same mobile number);
-//   after that only "Send on WhatsApp" is offered, which has the same rules:
-//   no identical repeats, 2-minute gap, at most 2 WhatsApp sends
+// - At most 2 enquiries by email and 2 by WhatsApp per guest (this browser or the same
+//   mobile number); after that the form quietly offers only Call Now and the number
+//   to WhatsApp from their own mobile
 // - Forms completed in under 3 seconds are treated as bots (shown "thank you", nothing sent)
 const ENQ_GUARD = { max: 2, coolMs: 2 * 60 * 1000, minFillMs: 3000, key: 'qfbEnqSent' };
 let enqFirstTouch = 0;
@@ -639,25 +639,27 @@ const enqLimitReached = (channel, pk) => {
 };
 function enqGuardApply() {
   const pk = enqPhoneKey();
-  const mailDone = enqLimitReached('e', pk), waDone = enqLimitReached('w', pk);
-  form.classList.toggle('enq-limited', mailDone);
-  form.classList.toggle('enq-closed', mailDone && waDone);
-  document.getElementById('email-send').hidden = mailDone;
-  document.getElementById('wa-send').hidden = mailDone && waDone;
-  // After 2 WhatsApp enquiries, every WhatsApp link on the page goes too (bottom bar, Contact)
-  document.documentElement.classList.toggle('wa-closed', waDone);
+  // Once a guest has used up their enquiries (2 by email or 2 by WhatsApp), quietly offer only
+  // Call Now and "WhatsApp us from your mobile": no counts or limits are mentioned
+  const quiet = enqLimitReached('e', pk) || enqLimitReached('w', pk);
+  form.classList.toggle('enq-limited', quiet);
+  form.classList.toggle('enq-closed', quiet);
+  document.getElementById('email-send').hidden = quiet;
+  document.getElementById('wa-send').hidden = quiet;
+  document.documentElement.classList.toggle('wa-closed', quiet);
+  document.documentElement.classList.toggle('enq-quiet', quiet);
   const cur = document.getElementById('enq-guard-note');
-  if (mailDone && waDone) enqGuardNote('Thank you, we already have your enquiries and will be in touch soon. For anything urgent, please call <a href="tel:+918310516238">+91 83105 16238</a>.', 'limit');
-  else if (mailDone) enqGuardNote('You have already sent us <b>2 enquiries</b>. To reach us again, please tap <b>Send on WhatsApp</b> below, or call <a href="tel:+918310516238">+91 83105 16238</a>.', 'limit');
+  if (quiet) enqGuardNote('<span class="q-line">For a quick reply, please call us, or WhatsApp your enquiry from your mobile to our number.</span>'
+    + '<a class="btn q-call" href="tel:+918310516238"><svg class="ic"><use href="#i-phone"/></svg>Call Now</a>'
+    + '<span class="q-num"><svg class="ic"><use href="#i-wa"/></svg>+91 83105 16238</span>', 'limit quiet');
   else if (cur && cur.classList.contains('limit')) enqGuardNote('');
-  return mailDone;
+  return quiet;
 }
 function enqGuardCheck(channel) {
   channel = channel || 'e';
   if (form.elements.botcheck && form.elements.botcheck.checked) return 'bot';
   if (!enqFirstTouch || Date.now() - enqFirstTouch < ENQ_GUARD.minFillMs) return 'bot';
-  enqGuardApply();
-  if (enqLimitReached(channel, enqPhoneKey())) return 'limit';
+  if (enqGuardApply()) return 'limit';
   const sent = enqSent(), sig = enqSignature();
   if (sent.some(s => s.s === sig)) {
     enqGuardNote('We have already received <b>this same enquiry</b>' + '. Change your dates or details to send a new one.', 'dup');
