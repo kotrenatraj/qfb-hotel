@@ -855,3 +855,23 @@ input, select, textarea, button, .btn, label, small, .om-small, .calc-words, .fe
   .contact .map-wrap iframe { height: auto; min-height: 380px; flex: 1; }
   .gallery-grid { max-width: none; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); }
 }
+
+/* =========================================================
+   Restaurant: menu pages
+   ========================================================= */
+.menu-pages { display: grid; grid-template-columns: repeat(2, minmax(0, 340px)); justify-content: center; gap: 1.2rem; }
+.menu-pages button { position: relative; border: 1px solid var(--line); padding: 0; background: #fff; border-radius: 10px; overflow: hidden; cursor: zoom-in; box-shadow: var(--shadow); transition: transform .25s, box-shadow .25s; }
+.menu-pages button:hover { transform: translateY(-3px); box-shadow: 0 14px 34px rgba(60,20,20,.18); }
+.menu-pages button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.menu-pages img { width: 100%; height: auto; display: block; }
+.menu-note { text-align: center; color: var(--muted); font-size: .85rem; margin: 1.2rem auto .9rem; }
+.menu-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem; }
+.menu-actions .btn-outline-dark { border-color: var(--maroon); }
+@media (max-width: 760px) {
+  /* Swipe through pages on phones */
+  .menu-pages { display: flex; justify-content: flex-start; overflow-x: auto; scroll-snap-type: x mandatory; gap: .8rem; padding: 4px 4px 12px; margin: 0 -4px; scroll-padding-left: 4px; -webkit-overflow-scrolling: touch; }
+  .menu-pages button { flex: 0 0 86%; scroll-snap-align: start; }
+  .menu-pages button:hover { transform: none; }
+  .menu-note { font-size: .8rem; margin-top: .6rem; }
+  .menu-actions .btn { flex: 1 1 auto; }
+}

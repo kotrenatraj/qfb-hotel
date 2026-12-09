@@ -25,7 +25,7 @@ const sectionObs = new IntersectionObserver(entries => {
 Object.keys(navMap).forEach(id => { const s = document.getElementById(id); if (s) sectionObs.observe(s); });
 
 // ---------- Reveal on scroll ----------
-const revealEls = document.querySelectorAll('.section-head, .room-card, .about-text, .about-media, .amenity-grid, .gallery-grid, .contact-info, .contact-form');
+const revealEls = document.querySelectorAll('.section-head, .room-card, .about-text, .about-media, .amenity-grid, .gallery-grid, .menu-pages, .contact-info, .contact-form');
 revealEls.forEach(el => el.classList.add('reveal'));
 const revealObs = new IntersectionObserver(entries => {
   entries.forEach(en => { if (en.isIntersecting) { en.target.classList.add('in'); revealObs.unobserve(en.target); } });
@@ -37,7 +37,7 @@ document.getElementById('year').textContent = new Date().getFullYear();
 
 // ---------- Gallery lightbox ----------
 // Items are looked up on each open, so photos added by the owner are included.
-const LB_SEL = '.gallery-grid button[data-full], .rf-media button[data-full]';
+const LB_SEL = '.gallery-grid button[data-full], .rf-media button[data-full], .menu-pages button[data-full]';
 let items = [];
 const lb = document.getElementById('lightbox');
 const lbImg = lb.querySelector('img');
@@ -53,7 +53,9 @@ const closeLb = () => { lb.classList.remove('open'); lb.setAttribute('aria-hidde
 document.addEventListener('click', e => {
   const btn = e.target.closest(LB_SEL);
   if (!btn || document.body.classList.contains('owner-editing')) return;
-  items = [...document.querySelectorAll(LB_SEL)];
+  // Menu pages browse among themselves; photos browse among photos.
+  const group = btn.closest('.menu-pages');
+  items = group ? [...group.querySelectorAll('button[data-full]')] : [...document.querySelectorAll(LB_SEL)].filter(b => !b.closest('.menu-pages'));
   openLb(items.indexOf(btn));
 });
 lb.querySelector('.lb-close').onclick = closeLb;
