@@ -21,7 +21,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="preload" as="image" href="images/hero-mobile.jpg" media="(max-width: 760px)">
   <link rel="preload" as="image" href="images/hero.jpg" media="(min-width: 761px)">
-  <link rel="stylesheet" href="styles.css?v=202612091445">
+  <link rel="stylesheet" href="styles.css?v=202612091510">
 </head>
 <body>
 
@@ -175,7 +175,7 @@
         <input type="checkbox" name="botcheck" class="hp" tabindex="-1" autocomplete="off">
         <div class="form-row">
           <label>Your Name<input type="text" name="name" required autocomplete="name"></label>
-          <label>Your Mobile<input type="tel" name="phone" required autocomplete="tel" inputmode="tel" pattern="[0-9+()\-\s]{7,}" title="Please enter a valid phone number"></label>
+          <label>Your Mobile<span class="phone-wrap"><select name="phone_cc" id="phone-cc" aria-label="Country code"></select><input type="tel" name="phone" id="phone" required autocomplete="tel-national" inputmode="numeric" maxlength="18" placeholder="98765 43210"></span><small class="field-err" id="phone-err" aria-live="polite"></small></label>
         </div>
         <label>Your Email<input type="email" name="email" required autocomplete="email" inputmode="email"></label>
         <div class="form-occ rf-body">
@@ -341,7 +341,7 @@
     <button class="lb-next" aria-label="Next photo">&#8250;</button>
   </div>
 
-  <script src="script.js?v=202612091445"></script>
+  <script src="script.js?v=202612091510"></script>
   <script type="module" src="owner.js?v=202612100100"></script>
 </body>
 </html>

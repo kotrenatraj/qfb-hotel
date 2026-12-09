@@ -1299,3 +1299,23 @@ h2 { font-size: clamp(1.45rem, 1.1rem + 1.5vw, 2.05rem) !important; letter-spaci
 }
 /* Room below the form so the Send buttons are never hidden behind the guide */
 @media (max-width: 1299px) { .enquiry-sec { padding-bottom: 6rem !important; } }
+
+/* Mobile number: country code + number joined in one field */
+.phone-wrap { display: flex; align-items: stretch; min-width: 0; border-radius: 9px; position: relative; }
+.contact-form .phone-wrap select {
+  flex: 0 0 auto; width: auto !important; min-width: 0 !important; justify-self: auto;
+  border-radius: 9px 0 0 9px !important; border-right: 0 !important;
+  padding: .4rem 1.6rem .4rem .55rem !important; background-color: #f8f1e9 !important;
+  background-position: calc(100% - 13px) 50%, calc(100% - 8px) 50% !important; font-size: 14px !important; font-weight: 600; color: var(--ink);
+}
+.contact-form .phone-wrap input { flex: 1 1 auto; min-width: 0; border-radius: 0 9px 9px 0 !important; padding-right: 2rem !important; letter-spacing: .02em; }
+.phone-wrap.ok::after { content: "✓"; position: absolute; right: .65rem; top: 50%; transform: translateY(-50%); color: #1d7a41; font-weight: 800; font-size: .9rem; pointer-events: none; }
+.contact-form .phone-wrap.bad select, .contact-form .phone-wrap.bad input { border-color: #d9534f !important; }
+.contact-form .phone-wrap.bad input { background: #fff7f6 !important; }
+.field-err { display: block; min-height: 0; font-size: .7rem; font-weight: 500; letter-spacing: 0; text-transform: none; color: #b3261e; line-height: 1.35; }
+.field-err:empty { display: none; }
+@media (max-width: 760px) {
+  .contact-form .phone-wrap select { padding-left: .45rem !important; font-size: 13px !important; }
+}
+.contact-form .phone-wrap select { background-size: 5px 5px, 5px 5px !important; background-repeat: no-repeat !important; }
+.contact-form .form-row { align-items: start; }
