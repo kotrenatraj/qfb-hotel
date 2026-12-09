@@ -1466,3 +1466,9 @@ h2 { font-size: clamp(1.45rem, 1.1rem + 1.5vw, 2.05rem) !important; letter-spaci
 .enq-quiet .enq-guide { display: none !important; }
 .enq-guard-note.quiet .q-mail { color: var(--maroon); background: #fff; border-color: var(--line); font-size: 1rem; text-decoration: none; }
 .enq-guard-note.quiet .q-mail .ic { width: 18px; height: 18px; }
+
+/* Small "or email us from your own mail app" link under the send buttons */
+.contact-form > .mail-alt { grid-column: 1 / -1; margin: -.15rem 0 0; text-align: center; font-size: .85rem; color: var(--muted); }
+.mail-alt a { display: inline-flex; align-items: center; gap: .1rem; color: var(--maroon); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.mail-alt a .ic { width: 15px; height: 15px; margin-right: .3em; }
+.enq-quiet .mail-alt { display: none; }

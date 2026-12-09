@@ -162,6 +162,11 @@ function captchaAsk(msg) {
 
 const statusEl = document.getElementById('form-status');
 const setStatus = (msg, cls) => { statusEl.textContent = msg; statusEl.className = 'form-status ' + (cls || ''); };
+// "or email us from your own mail app": opens the guest's mail app with whatever they have filled in
+document.getElementById('mail-alt-link').addEventListener('click', e => {
+  const body = enquiryText();
+  e.currentTarget.href = 'mailto:qfbhotel@gmail.com?subject=' + encodeURIComponent('Room enquiry') + '&body=' + encodeURIComponent(body);
+});
 // Pop-up shown whenever the email could not go out, so a guest never thinks it was sent
 function showEmailDown() {
   setStatus('Email could not be sent just now. Please call +91 83105 16238, or WhatsApp that number from your own phone.', 'err');
