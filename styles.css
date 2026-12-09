@@ -1463,7 +1463,6 @@ h2 { font-size: clamp(1.45rem, 1.1rem + 1.5vw, 2.05rem) !important; letter-spaci
 .enq-guard-note.quiet .q-num { display: inline-flex; align-items: center; font-size: 1.1rem; font-weight: 700; color: #128c4a;
   background: #eafaf0; border: 1px solid #bfe9cf; border-radius: 999px; padding: .3rem .95rem; letter-spacing: .02em; }
 .enq-guard-note.quiet .q-num .ic { width: 18px; height: 18px; }
-.enq-quiet .enq-guide { display: none !important; }
 .enq-guard-note.quiet .q-mail { color: var(--maroon); background: #fff; border-color: var(--line); font-size: 1rem; text-decoration: none; }
 .enq-guard-note.quiet .q-mail .ic { width: 18px; height: 18px; }
 
@@ -1479,3 +1478,40 @@ h2 { font-size: clamp(1.45rem, 1.1rem + 1.5vw, 2.05rem) !important; letter-spaci
 }
 .contact-actions a.btn-gold[href^="https://wa.me"]:hover { color: #fff !important; background-image: linear-gradient(180deg, #33ab8d 0%, #168468 50%, #0f6852 100%) !important; }
 .mobile-bar a[href^="https://wa.me"] { color: #0f6b56; }
+
+/* Hourglass: hotel contacts, always shown (also when the card is collapsed) */
+.eg-contact { margin: 0 .9rem .75rem; padding: .5rem .6rem; border-radius: 10px; background: #fff; border: 1px solid var(--line);
+  display: flex; flex-direction: column; align-items: center; gap: .3rem; text-align: center; }
+.enq-guide:not(.open) .eg-contact { margin-top: .55rem; }
+.egc-line { font-size: .74rem; line-height: 1.35; color: var(--ink); font-weight: 600; }
+.egc-links { display: flex; flex-wrap: wrap; justify-content: center; gap: .3rem .5rem; }
+.egc-num, .egc-mail { display: inline-flex; align-items: center; font-size: .78rem; font-weight: 700; border-radius: 999px; padding: .15rem .6rem; white-space: nowrap; }
+.egc-num { color: #128c4a; background: #eafaf0; border: 1px solid #bfe9cf; }
+.egc-mail { color: var(--maroon); background: #fff; border: 1px solid var(--line); text-decoration: none; }
+.egc-num .ic, .egc-mail .ic { width: 14px; height: 14px; margin-right: .3em; }
+.enq-guide.quiet .eg-steps { display: none !important; }
+.enq-guide.quiet .eg-head { background: linear-gradient(180deg, #a8312c 0%, #7b1c1c 55%, #5e1414 100%); }
+.enq-guide.quiet .eg-titles span { color: #f6dcd8; }
+.egc-call { display: inline-flex; align-items: center; gap: .1rem; font-size: .82rem; font-weight: 700; color: #fff; text-decoration: none;
+  background: linear-gradient(180deg, #a8312c 0%, #7b1c1c 55%, #5e1414 100%); border-radius: 999px; padding: .3rem .85rem;
+  box-shadow: 0 2px 0 #3d0b0b, 0 4px 10px rgba(60,20,20,.2); white-space: nowrap; }
+.egc-call span { font-weight: 600; opacity: .92; margin-left: .25em; }
+.egc-call .ic { width: 14px; height: 14px; margin-right: .35em; }
+.egc-urgent { font-size: .68rem; color: var(--muted); margin-top: -.15rem; }
+.egc-line { margin-top: .2rem; padding-top: .35rem; border-top: 1px dashed var(--line); width: 100%; }
+.egc-call { max-width: 100%; white-space: normal; justify-content: center; text-align: center; font-size: .76rem; padding: .3rem .75rem; }
+/* Phones, card collapsed: keep the contacts to two short lines so the form stays visible */
+@media (max-width: 760px) {
+  .enq-guide:not(.open) .eg-contact { padding: .45rem .5rem; gap: .3rem; margin-bottom: .6rem; }
+  .enq-guide:not(.open) .egc-urgent, .enq-guide:not(.open) .egc-line { display: none; }
+  .enq-guide:not(.open) .egc-links { flex-wrap: nowrap; gap: .35rem; }
+  .enq-guide:not(.open) .egc-num, .enq-guide:not(.open) .egc-mail { font-size: .72rem; padding: .12rem .5rem; }
+}
+/* Room below the form so the guide never covers the last lines */
+@media (max-width: 1299px) { .enquiry-sec { padding-bottom: 12rem !important; } }
+/* Desktop side card is narrow: "Call now" on one line, the number right under it */
+.egc-call b { display: inline-flex; align-items: center; font-weight: 700; }
+@media (min-width: 1300px) {
+  .egc-call { flex-direction: column; white-space: nowrap; padding: .35rem 1.1rem; line-height: 1.25; }
+  .egc-call span { margin: 0; font-size: .8rem; }
+}
