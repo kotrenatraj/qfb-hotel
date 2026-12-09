@@ -1350,3 +1350,17 @@ h2 { font-size: clamp(1.45rem, 1.1rem + 1.5vw, 2.05rem) !important; letter-spaci
 .phone-preview { display: block; font-size: .72rem; font-weight: 500; letter-spacing: 0; text-transform: none; color: #1d7a41; }
 .phone-preview[hidden], .phone-preview:empty { display: none; }
 .phone-preview b { font-variant-numeric: tabular-nums; }
+
+/* Estimate pop-up: long, clear up/down arrow (up = open the steps, down = fold them away) */
+.eg-chev { flex: 0 0 34px; height: 40px; display: grid; place-items: center; border-radius: 10px; opacity: 1 !important;
+  background: rgba(255,255,255,.14); box-shadow: inset 0 1px 0 rgba(255,255,255,.25), inset 0 -1px 0 rgba(0,0,0,.2);
+  transform: none !important; transition: background .2s; }
+.eg-chev svg { width: 14px; height: 30px; fill: none; stroke: #fff; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round;
+  transition: transform .25s ease; filter: drop-shadow(0 1px 1px rgba(0,0,0,.3)); }
+.enq-guide.open .eg-chev svg { transform: rotate(180deg); }
+.eg-head:hover .eg-chev { background: rgba(255,255,255,.24); }
+@media (prefers-reduced-motion: no-preference) {
+  .enq-guide:not(.open) .eg-chev svg { animation: eg-nudge 1.8s ease-in-out infinite; }
+  @keyframes eg-nudge { 0%, 60%, 100% { transform: translateY(0); } 30% { transform: translateY(-3px); } }
+}
+@media (max-width: 760px) { .eg-chev { flex-basis: 30px; height: 36px; } .eg-chev svg { height: 26px; } }
