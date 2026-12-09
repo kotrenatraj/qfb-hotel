@@ -912,3 +912,5 @@ body.owner-editing .food-photos.is-empty-food .food-grid::before { content: "No 
 /* Standard Room tariff boxes are for display only */
 .rf-body .tariff-card[data-occ] { cursor: default; }
 .rf-body .tariff-card[data-occ]:hover { transform: none; }
+/* Until saved changes load, keep editable photo areas hidden (no flash of old photos) */
+.content-loading .rf-media, .content-loading #gallery-grid, .content-loading #food-grid { visibility: hidden; }

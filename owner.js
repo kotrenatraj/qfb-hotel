@@ -752,6 +752,7 @@ $$('[data-owner-signin]').forEach(b => b.addEventListener('click', e => {
     await loadFirebase();
     await loadContent();
   } catch (err) { console.warn('Content load failed', err); }
+  document.documentElement.classList.remove('content-loading');
   fb.onAuthStateChanged(fb.auth, async user => {
     if (!user) return;
     if (user.email?.toLowerCase() !== OWNER_EMAIL || !user.emailVerified) {
