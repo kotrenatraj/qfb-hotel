@@ -98,6 +98,21 @@ const renderGuests = () => {
   }
 };
 form.elements.occupancy.addEventListener('change', renderGuests);
+
+// Occupancy buttons in the enquiry form (replace the old drop-down)
+function setFormOcc(o) {
+  form.elements.occupancy.value = { single: 'Single occupancy', double: 'Double occupancy', triple: 'Triple occupancy' }[o];
+  form.querySelectorAll('.tariff-card[data-form-occ]').forEach(c => {
+    const on = c.dataset.formOcc === o;
+    c.classList.toggle('selected', on);
+    c.setAttribute('aria-checked', on);
+  });
+  form.elements.occupancy.dispatchEvent(new Event('change'));
+}
+form.querySelectorAll('.tariff-card[data-form-occ]').forEach(card => {
+  card.addEventListener('click', () => setFormOcc(card.dataset.formOcc));
+  card.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setFormOcc(card.dataset.formOcc); } });
+});
 renderGuests();
 
 // Check-out can't be before check-in
@@ -166,7 +181,7 @@ form.addEventListener('submit', async e => {
     const data = await res.json().catch(() => ({}));
     if (!res.ok || !data.success) throw new Error(data.message || 'failed');
     form.reset();
-    renderGuests();
+    setFormOcc('single');
     setStatus('Thank you! Your enquiry has been sent. We will call you shortly.', 'ok');
   } catch (err) {
     setStatus('Email could not be sent just now, so we opened WhatsApp with your enquiry instead.', 'err');
@@ -225,7 +240,7 @@ let nights = 1;
 
 function selectOcc(o) {
   selectedOcc = o;
-  document.querySelectorAll('.tariff-card').forEach(c => {
+  document.querySelectorAll('.tariff-card[data-occ]').forEach(c => {
     const on = c.dataset.occ === o;
     c.classList.toggle('selected', on);
     c.setAttribute('aria-checked', on);
@@ -246,6 +261,12 @@ function updateRoomPrices() {
     const g = document.createElement('small'); g.textContent = `+ ${t[o].gst}% GST`; tag.appendChild(g);
   });
   document.getElementById('occ-tariff')?.remove();
+  // Enquiry form occupancy buttons show the same tariffs as the room cards
+  document.querySelectorAll('.tariff-card[data-form-occ]').forEach(card => {
+    const r = t[card.dataset.formOcc];
+    card.querySelector('.tc-price').textContent = r && r.rate ? inr(r.rate) : '';
+    card.querySelector('.tc-gst').textContent = r && r.rate ? `+ ${r.gst}% GST` : '';
+  });
   updateEstimate();
   // An old free-text "Tariffs" section (made before this one existed) is hidden from visitors
   document.querySelectorAll('.custom-section').forEach(sec => {
@@ -254,7 +275,7 @@ function updateRoomPrices() {
 }
 
 
-document.querySelectorAll('.tariff-card').forEach(card => {
+document.querySelectorAll('.tariff-card[data-occ]').forEach(card => {
   card.addEventListener('click', () => { if (!document.body.classList.contains('owner-editing')) selectOcc(card.dataset.occ); });
   card.addEventListener('keydown', e => {
     if (document.body.classList.contains('owner-editing')) return;
@@ -364,8 +385,7 @@ function sendStayToForm(e) {
   e.preventDefault();
   closeCalc();
   if (!stayIn.value) { askForDate(); return; }
-  form.elements.occupancy.value = OCC_NAME[selectedOcc].replace('Occupancy', 'occupancy');
-  form.elements.occupancy.dispatchEvent(new Event('change'));
+  setFormOcc(selectedOcc);
   form.elements.checkin.value = stayIn.value;
   form.elements.checkout.min = stayIn.value;
   form.elements.checkout.value = addDays(stayIn.value, nights);
