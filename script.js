@@ -331,3 +331,13 @@ window.qfbDatesMissing = datesMissing;
 updateStay();
 updateRoomPrices();
 window.qfbUpdateTariffs = () => { updateRoomPrices(); updateStay(); };
+
+// Enquiry tariff boxes: same width as the Standard Room boxes at every screen size
+(function () {
+  const room = document.querySelector('.room-feature .tariff-grid');
+  const formGrid = document.querySelector('.form-occ .tariff-grid');
+  if (!room || !formGrid) return;
+  const sync = () => { formGrid.style.width = room.getBoundingClientRect().width + 'px'; formGrid.style.maxWidth = '100%'; };
+  if (window.ResizeObserver) new ResizeObserver(sync).observe(room); else window.addEventListener('resize', sync);
+  sync();
+})();

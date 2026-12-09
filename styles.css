@@ -906,8 +906,8 @@ body.owner-editing .food-photos.is-empty-food .food-grid::before { content: "No 
 /* About without photos */
 .about.about-solo { grid-template-columns: minmax(0, 1fr) !important; max-width: 820px; }
 /* Enquiry form: occupancy buttons */
-.contact-form .form-occ.rf-body { padding: 0 !important; display: block; }
-.contact-form .form-occ .rf-label { display: block; }
+.contact-form .form-occ.rf-body { padding: 0 !important; display: flex; flex-direction: column; }
+.contact-form .form-occ .rf-label { display: block; text-align: center; }
 .contact-form .form-occ .tariff-grid { margin-bottom: .2rem; }
 /* Standard Room tariff boxes are for display only */
 .rf-body .tariff-card[data-occ] { cursor: default; }
