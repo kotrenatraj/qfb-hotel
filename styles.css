@@ -1226,3 +1226,76 @@ h2 { font-size: clamp(1.45rem, 1.1rem + 1.5vw, 2.05rem) !important; letter-spaci
 }
 @media (prefers-reduced-motion: reduce) { .btn, .tariff-card { transition: none !important; } }
 .btn:not(.btn-gold):not(.btn-ghost):not(.btn-outline-dark):not(.btn-wa):hover { background-color: var(--maroon-dark); background-image: linear-gradient(180deg, rgba(255,255,255,.18) 0%, rgba(255,255,255,0) 55%, rgba(0,0,0,.08) 100%); }
+
+/* =========================================================
+   Enquiry guide (hourglass helper)
+   ========================================================= */
+.enq-guide {
+  position: fixed; z-index: 70; right: max(14px, calc((100vw - 720px) / 2 - 250px - 28px)); top: 50%;
+  width: 250px; transform: translate(24px, -50%) scale(.96); opacity: 0; pointer-events: none;
+  background: linear-gradient(180deg, #fffdf9 0%, #fbf4ea 100%); color: var(--ink);
+  border: 1px solid #ead9c2; border-radius: 18px; overflow: hidden;
+  box-shadow: inset 0 1px 0 #fff, 0 4px 0 #e3d0b6, 0 18px 40px rgba(60,20,20,.22), 0 0 0 4px rgba(201,164,106,.18);
+  transition: opacity .3s ease, transform .35s cubic-bezier(.2,.9,.3,1.2);
+}
+.enq-guide[hidden] { display: none; }
+.enq-guide.in { opacity: 1; transform: translate(0, -50%) scale(1); pointer-events: auto; }
+.eg-head { display: flex; align-items: center; gap: .65rem; width: 100%; padding: .75rem .9rem; border: 0; cursor: pointer; text-align: left; font: inherit; color: #fff;
+  background: linear-gradient(180deg, #a3342d 0%, var(--maroon) 55%, #5e1414 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,.25), inset 0 -2px 0 rgba(0,0,0,.25); }
+.eg-titles { display: grid; flex: 1; min-width: 0; line-height: 1.25; }
+.eg-titles strong { font-family: "Playfair Display", Georgia, serif; font-size: 1rem; font-weight: 700; text-shadow: 0 1px 1px rgba(0,0,0,.3); }
+.eg-titles span { font-size: .72rem; color: #f3dcb4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.eg-chev { font-size: .9rem; opacity: .85; transition: transform .2s; transform: rotate(180deg); }
+.enq-guide.open .eg-chev { transform: none; }
+/* Hourglass with flowing sand */
+.eg-glass { flex: 0 0 38px; height: 38px; border-radius: 50%; display: grid; place-items: center;
+  background: radial-gradient(circle at 35% 30%, #fbe9c4 0%, #e0bf86 50%, #b08a4f 100%); box-shadow: inset 0 -2px 3px rgba(0,0,0,.25), 0 2px 4px rgba(0,0,0,.3); }
+.eg-glass svg { width: 24px; height: 24px; animation: eg-flip 4s ease-in-out infinite; }
+.eg-frame { fill: none; stroke: var(--maroon-dark); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.eg-sand-top, .eg-sand-bot { fill: var(--maroon); }
+.eg-sand-top { transform-origin: 12px 9.6px; animation: eg-top 4s linear infinite; }
+.eg-sand-bot { transform-origin: 12px 20.5px; animation: eg-bot 4s linear infinite; }
+.eg-stream { stroke: var(--maroon); stroke-width: 1.2; stroke-dasharray: 1.5 1.5; animation: eg-stream .5s linear infinite; }
+@keyframes eg-top { 0% { transform: scaleY(1); } 85%, 100% { transform: scaleY(0); } }
+@keyframes eg-bot { 0% { transform: scaleY(0); } 85%, 100% { transform: scaleY(1); } }
+@keyframes eg-stream { to { stroke-dashoffset: -3; } }
+@keyframes eg-flip { 0%, 88% { transform: rotate(0); } 100% { transform: rotate(180deg); } }
+@media (prefers-reduced-motion: reduce) { .eg-glass svg, .eg-sand-top, .eg-sand-bot, .eg-stream { animation: none; } .enq-guide { transition: opacity .2s; } }
+/* Steps */
+.eg-steps { list-style: none; margin: 0; padding: .7rem .9rem .2rem; display: none; gap: .1rem; }
+.enq-guide.open .eg-steps { display: grid; }
+.eg-steps li { display: flex; gap: .6rem; align-items: flex-start; padding: .4rem .45rem; border-radius: 10px; position: relative; transition: background .2s; }
+.eg-steps li + li::before { content: ""; position: absolute; left: calc(.45rem + 10px); top: -.45rem; height: .8rem; width: 2px; background: #e6d6c0; }
+.eg-steps b { display: block; font-size: .84rem; color: var(--ink); }
+.eg-steps small { display: block; font-size: .72rem; color: var(--muted); }
+.eg-dot { flex: 0 0 22px; height: 22px; border-radius: 50%; margin-top: 1px; display: grid; place-items: center; font-size: .72rem; font-weight: 800;
+  background: linear-gradient(180deg, #fff, #f3e9dc); border: 1.5px solid #dcc8ad; box-shadow: 0 2px 0 #e3d0b6; color: transparent; }
+.eg-steps li.current { background: rgba(201,164,106,.16); }
+.eg-steps li.current .eg-dot { border-color: var(--gold-dark); box-shadow: 0 2px 0 #c9a46a, 0 0 0 4px rgba(201,164,106,.25); animation: eg-pulse 1.6s ease-in-out infinite; }
+.eg-steps li.done .eg-dot { background: linear-gradient(180deg, #3bb36a, #23874a); border-color: #1d7a41; box-shadow: 0 2px 0 #176536; color: #fff; }
+.eg-steps li.done .eg-dot::after { content: "✓"; }
+.eg-steps li.done b { color: #1d7a41; }
+@keyframes eg-pulse { 50% { box-shadow: 0 2px 0 #c9a46a, 0 0 0 7px rgba(201,164,106,.08); } }
+.eg-foot { display: none; margin: .3rem .9rem .85rem; padding: .55rem .7rem; border-radius: 10px; font-size: .76rem; line-height: 1.45; color: var(--maroon-dark);
+  background: #fdf1ef; border: 1px dashed #e6c2bc; }
+.enq-guide.open .eg-foot { display: block; }
+.enq-guide.all-done .eg-foot { background: #edf8f1; border-color: #a9dcbc; color: #176536; }
+.enq-guide.all-done .eg-head { background: linear-gradient(180deg, #3bb36a 0%, #23874a 60%, #176536 100%); }
+.enq-guide.all-done .eg-titles span { color: #d9f5e3; }
+
+/* Tablets and phones: a compact card at the bottom (tap to see all steps) */
+@media (max-width: 1299px) {
+  .enq-guide { top: auto; bottom: 16px; right: auto; left: 50%; width: min(340px, calc(100vw - 24px)); transform: translate(-50%, 24px) scale(.96); }
+  .enq-guide.in { transform: translate(-50%, 0) scale(1); }
+  .eg-steps { max-height: 40vh; overflow-y: auto; }
+}
+@media (max-width: 760px) {
+  .enq-guide { bottom: calc(80px + env(safe-area-inset-bottom)); border-radius: 16px; }
+  .eg-head { padding: .55rem .75rem; }
+  .eg-glass { flex-basis: 32px; height: 32px; }
+  .eg-glass svg { width: 20px; height: 20px; }
+  .eg-titles strong { font-size: .9rem; }
+  body.owner-mode .enq-guide { display: none; }
+}
+/* Room below the form so the Send buttons are never hidden behind the guide */
+@media (max-width: 1299px) { .enquiry-sec { padding-bottom: 6rem !important; } }

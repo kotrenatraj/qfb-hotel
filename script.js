@@ -383,3 +383,69 @@ window.qfbUpdateTariffs = () => { updateRoomPrices(); updateStay(); };
   ta.form && ta.form.addEventListener('reset', () => setTimeout(upd, 0));
   upd();
 })();
+
+// ---------- Enquiry guide: hourglass helper beside the form ----------
+// Shows while the Enquiry section is on screen, ticks each step as the guest
+// fills it in, and goes away for good once Send Enquiry (or WhatsApp) is pressed.
+(() => {
+  const guide = document.getElementById('enq-guide');
+  const sec = document.querySelector('.enquiry-sec');
+  if (!guide || !sec || !form) return;
+  const KEY = 'qfbGuideDone';
+  if (sessionStorage.getItem(KEY)) return;
+  const steps = [...guide.querySelectorAll('[data-step]')];
+  const now = document.getElementById('eg-now');
+  const foot = document.getElementById('eg-foot');
+  const toggle = document.getElementById('eg-toggle');
+  const labels = { details: 'Your details', occ: 'Choose occupancy', date: 'Pick check-in date', nights: 'Set number of nights' };
+  let nightsTouched = false;
+  let done = false;
+
+  const ok = n => form.elements[n] && form.elements[n].value.trim() && form.elements[n].checkValidity();
+  const state = () => ({
+    details: ok('name') && ok('phone') && ok('email'),
+    occ: !!form.elements.occupancy.value,
+    date: !!form.elements.checkin.value,
+    nights: !!form.elements.checkin.value || nightsTouched
+  });
+  const update = () => {
+    const st = state();
+    let current = null, count = 0;
+    steps.forEach(li => {
+      const k = li.dataset.step, d = st[k];
+      li.classList.toggle('done', d);
+      if (d) count++; else if (!current) current = k;
+      li.classList.toggle('current', k === current);
+    });
+    const all = count === steps.length;
+    guide.classList.toggle('all-done', all);
+    now.textContent = all ? 'All set · ready to send' : `Step ${steps.findIndex(l => l.dataset.step === current) + 1} of ${steps.length} · ${labels[current]}`;
+    foot.innerHTML = all
+      ? 'Your estimate is shown under the dates. Press <b>Send Enquiry</b> to send it to us.'
+      : 'Your estimate (tariff + GST) appears right under the dates. Then press <b>Send Enquiry</b>.';
+  };
+  ['input', 'change'].forEach(ev => form.addEventListener(ev, update));
+  form.addEventListener('click', e => {
+    if (e.target.closest('.n-btn')) nightsTouched = true;
+    setTimeout(update, 0);
+  });
+
+  // Show only while the Enquiry section is on screen
+  const show = on => {
+    if (done) return;
+    if (on) { guide.hidden = false; requestAnimationFrame(() => guide.classList.add('in')); }
+    else guide.classList.remove('in');
+  };
+  new IntersectionObserver(es => es.forEach(e => show(e.isIntersecting)), { threshold: 0.12 }).observe(sec);
+
+  // Collapse / expand (phones start collapsed so the form stays visible)
+  const setOpen = o => { guide.classList.toggle('open', o); toggle.setAttribute('aria-expanded', o); };
+  setOpen(!matchMedia('(max-width: 1299px)').matches);
+  toggle.addEventListener('click', () => setOpen(!guide.classList.contains('open')));
+
+  // Gone once the enquiry is sent
+  const finish = () => { done = true; sessionStorage.setItem(KEY, '1'); guide.classList.remove('in'); setTimeout(() => guide.hidden = true, 400); };
+  form.addEventListener('submit', () => { if (form.checkValidity()) finish(); });
+  document.getElementById('wa-send').addEventListener('click', () => { if (form.checkValidity()) finish(); });
+  update();
+})();

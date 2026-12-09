@@ -21,7 +21,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="preload" as="image" href="images/hero-mobile.jpg" media="(max-width: 760px)">
   <link rel="preload" as="image" href="images/hero.jpg" media="(min-width: 761px)">
-  <link rel="stylesheet" href="styles.css?v=202612091435">
+  <link rel="stylesheet" href="styles.css?v=202612091445">
 </head>
 <body>
 
@@ -219,6 +219,22 @@
     </div>
   </section>
 
+  <!-- Enquiry helper: floats beside the form until Send Enquiry is pressed -->
+  <aside class="enq-guide" id="enq-guide" aria-label="How to send an enquiry" hidden>
+    <button type="button" class="eg-head" id="eg-toggle" aria-expanded="true">
+      <span class="eg-glass" aria-hidden="true"><svg viewBox="0 0 24 24"><path class="eg-frame" d="M6 2h12M6 22h12M7 2c0 5 4 6.5 5 10-1 3.5-5 5-5 10M17 2c0 5-4 6.5-5 10 1 3.5 5 5 5 10"/><path class="eg-sand-top" d="M8.6 5h6.8c-.6 2-2.2 3.2-3.4 4.6C10.8 8.2 9.2 7 8.6 5z"/><path class="eg-sand-bot" d="M8.2 20.5c.8-2.2 2.4-3.4 3.8-4.3 1.4.9 3 2.1 3.8 4.3z"/><path class="eg-stream" d="M12 11v6"/></svg></span>
+      <span class="eg-titles"><strong>Get your estimate</strong><span id="eg-now">Step 1 of 4 · Your details</span></span>
+      <span class="eg-chev" aria-hidden="true">⌃</span>
+    </button>
+    <ol class="eg-steps" id="eg-steps">
+      <li data-step="details"><span class="eg-dot"></span><div><b>Your details</b><small>Name, mobile and email</small></div></li>
+      <li data-step="occ"><span class="eg-dot"></span><div><b>Occupancy</b><small>Single, double or triple</small></div></li>
+      <li data-step="date"><span class="eg-dot"></span><div><b>Check-in date</b><small>Pick the day you arrive</small></div></li>
+      <li data-step="nights"><span class="eg-dot"></span><div><b>Number of nights</b><small>Use − and + to set nights</small></div></li>
+    </ol>
+    <p class="eg-foot" id="eg-foot">Your estimate (tariff + GST) appears right under the dates. Then press <b>Send Enquiry</b>.</p>
+  </aside>
+
   <section class="restaurant section" id="restaurant">
     <div class="container">
       <div class="section-head">
@@ -325,7 +341,7 @@
     <button class="lb-next" aria-label="Next photo">&#8250;</button>
   </div>
 
-  <script src="script.js?v=202612091415"></script>
+  <script src="script.js?v=202612091445"></script>
   <script type="module" src="owner.js?v=202612100100"></script>
 </body>
 </html>
