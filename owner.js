@@ -22,10 +22,10 @@ const OWNER_EMAIL = 'qfbhotel@gmail.com';
 const SDK = 'https://www.gstatic.com/firebasejs/12.19.0';
 
 let fb = null;          // loaded Firebase modules + instances
-let saved = { texts: {}, hiddenGallery: [], extras: [] };
+let saved = { texts: {}, hiddenGallery: [], hiddenRooms: [], extras: [] };
 let extras = [];        // working list of added text blocks
 let editing = false;
-const pending = { texts: {}, images: {}, adds: [], delStatic: new Set(), delDocs: new Set(), extras: false, menu: null };
+const pending = { texts: {}, images: {}, adds: [], delStatic: new Set(), delDocs: new Set(), delRooms: new Set(), moves: {}, extras: false, menu: null };
 
 // ---------- Small UI helpers ----------
 const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -257,6 +257,7 @@ async function loadContent() {
     const d = contentSnap.data();
     saved.texts = d.texts || {};
     saved.hiddenGallery = d.hiddenGallery || [];
+    saved.hiddenRooms = d.hiddenRooms || [];
     saved.extras = d.extras || [];
   }
   extras = saved.extras.map(x => ({ ...x }));
@@ -266,11 +267,12 @@ async function loadContent() {
   updateTariffs();
   imgSnap.forEach(s => { const d = s.data(); setImage(s.id, d.full, d.thumb); });
 
-  const grid = $('#gallery-grid'), foodGrid = $('#food-grid');
+  const grid = $('#gallery-grid');
   saved.hiddenGallery.forEach(path => $$(`button[data-full="${CSS.escape(path)}"]`, grid).forEach(b => b.remove()));
+  saved.hiddenRooms.forEach(key => $$(`.rf-media [data-edit-img="${key}"]`).forEach(img => img.closest('button')?.remove()));
   galSnap.forEach(s => {
     const d = s.data();
-    (d.album === 'food' && foodGrid ? foodGrid : grid).appendChild(galleryButton(d.full, d.thumb, d.alt, { gid: s.id }));
+    albumGrid(d.album).appendChild(galleryButton(d.full, d.thumb, d.alt, { gid: s.id, album: d.album || '' }));
   });
   updateFoodPhotos();
   loadMenu().catch(err => console.warn('Menu load failed', err));
@@ -445,7 +447,7 @@ function menuEditButton(on) {
 // ---------- Owner mode ----------
 function pendingCount() {
   return Object.keys(pending.texts).length + Object.keys(pending.images).length +
-    pending.adds.length + pending.delStatic.size + pending.delDocs.size + (pending.extras ? 1 : 0) + (pending.menu ? 1 : 0);
+    pending.adds.length + pending.delStatic.size + pending.delDocs.size + pending.delRooms.size + Object.keys(pending.moves).length + (pending.extras ? 1 : 0) + (pending.menu ? 1 : 0);
 }
 function refreshToolbar() {
   const n = pendingCount();
@@ -456,7 +458,16 @@ function refreshToolbar() {
 }
 
 function addDeleteBadges() {
-  $$('#gallery-grid button[data-full], #food-grid button[data-full]').forEach(b => {
+  $$('#gallery-grid button[data-full], #food-grid button[data-full], .rf-media button[data-full]').forEach(b => {
+    // Owner-added photos in Gallery / Kitchen can be moved between the two
+    if (b.dataset.gid && b.closest('#gallery-grid, #food-grid') && !$('.g-move', b)) {
+      const m = document.createElement('span');
+      const toFood = !!b.closest('#gallery-grid');
+      m.className = 'g-move'; m.dataset.to = toFood ? 'food' : '';
+      m.textContent = toFood ? '→ Kitchen' : '→ Gallery';
+      m.title = toFood ? 'Move to From Our Kitchen' : 'Move to Gallery';
+      b.appendChild(m);
+    }
     if ($('.g-del', b)) return;
     const x = document.createElement('span');
     x.className = 'g-del'; x.textContent = '✕'; x.title = 'Remove photo';
@@ -471,10 +482,11 @@ function setEditing(on) {
     if (on) { el.setAttribute('contenteditable', 'plaintext-only'); if (el.contentEditable !== 'plaintext-only') el.setAttribute('contenteditable', 'true'); el.spellcheck = true; }
     else el.removeAttribute('contenteditable');
   });
-  if (on) addDeleteBadges(); else $$('.g-del').forEach(x => x.remove());
+  if (on) addDeleteBadges(); else $$('.g-del, .g-move').forEach(x => x.remove());
   addButtons(on);
   menuEditButton(on);
   updateFoodPhotos();
+  updateRoomAdd();
   updateEmpty();
   updateSectionLabels();
   renderInlineLists();
@@ -494,7 +506,7 @@ function buildToolbar(user) {
   document.body.appendChild(bar);
 
   $('#ot-edit').onclick = () => setEditing(!editing);
-  $('#ot-add').onclick = () => addGalleryPhotos();
+  $('#ot-add').onclick = choosePhotoPlace;
   $('#ot-save').onclick = saveAll;
   $('#ot-out').onclick = async () => {
     if (pendingCount() && !confirmDiscard()) return;
@@ -543,10 +555,25 @@ document.addEventListener('click', async e => {
   if (del) {
     e.preventDefault(); e.stopPropagation();
     const b = del.closest('button');
-    if (b.dataset.gid) pending.delDocs.add(b.dataset.gid);
+    const roomKey = b.closest('.rf-media') && $('[data-edit-img]', b)?.dataset.editImg;
+    if (b.dataset.gid) { pending.delDocs.add(b.dataset.gid); delete pending.moves[b.dataset.gid]; }
     else if (b.dataset.tmp) pending.adds = pending.adds.filter(a => a.tmp !== b.dataset.tmp);
+    else if (roomKey) { pending.delRooms.add(roomKey); delete pending.images[roomKey]; }
     else pending.delStatic.add(b.dataset.full);
     b.remove(); updateFoodPhotos(); refreshToolbar(); toast('Photo removed. Press Save to confirm.');
+    return;
+  }
+  const mv = e.target.closest('.g-move');
+  if (mv) {
+    e.preventDefault(); e.stopPropagation();
+    const b = mv.closest('button');
+    const to = mv.dataset.to;
+    if ((b.dataset.album || '') === to) delete pending.moves[b.dataset.gid];
+    else pending.moves[b.dataset.gid] = to;
+    mv.remove();
+    albumGrid(to).appendChild(b);
+    addDeleteBadges(); updateFoodPhotos(); refreshToolbar();
+    toast(to === 'food' ? 'Moved to From Our Kitchen. Press Save to confirm.' : 'Moved to Gallery. Press Save to confirm.');
     return;
   }
   if (e.target.closest('#menu-pages button')) { e.preventDefault(); e.stopPropagation(); replaceMenuPdf(); return; }
@@ -571,20 +598,45 @@ async function addGalleryPhotos(album) {
   const files = await pickFiles(true);
   if (!files.length) return;
   toast(`Preparing ${files.length} photo(s)...`);
-  const food = album === 'food';
-  const grid = $(food ? '#food-grid' : '#gallery-grid');
-  const alt = food ? 'QFB Hotel restaurant dish' : 'QFB Hotel photo';
+  const food = album === 'food', room = album === 'room';
+  const grid = albumGrid(album);
+  const alt = food ? 'QFB Hotel restaurant dish' : room ? 'QFB Hotel room' : 'QFB Hotel photo';
   for (const f of files) {
     const [full, thumb] = await Promise.all([makeFull(f), makeThumb(f)]);
     const tmp = 't' + Date.now() + Math.random().toString(36).slice(2, 6);
     pending.adds.push({ tmp, full, thumb, album, alt });
-    grid.appendChild(galleryButton(full, thumb, alt, { tmp }));
+    grid.insertBefore(galleryButton(full, thumb, alt, { tmp }), $(':scope > .room-add', grid));
   }
   if (!editing) setEditing(true); else addDeleteBadges();
   updateFoodPhotos();
   refreshToolbar();
-  (food ? grid : $('#gallery')).scrollIntoView({ behavior: 'smooth', block: food ? 'center' : 'start' });
-  toast(food ? 'Food photos added. Press Save to publish.' : 'Photos added to the gallery. Press Save to publish.');
+  (food || room ? grid : $('#gallery')).scrollIntoView({ behavior: 'smooth', block: food || room ? 'center' : 'start' });
+  toast(food ? 'Food photos added. Press Save to publish.' : room ? 'Room photos added. Press Save to publish.' : 'Photos added to the gallery. Press Save to publish.');
+}
+function albumGrid(album) {
+  return (album === 'food' && $('#food-grid')) || (album === 'room' && $('.rf-media')) || $('#gallery-grid');
+}
+
+// Toolbar "+ Photos": ask where the photos should go
+function choosePhotoPlace() {
+  modal('Add photos to...', '<p>Where should the new photos appear?</p>', [
+    { label: 'Gallery', onClick: () => addGalleryPhotos() },
+    { label: 'From Our Kitchen (food)', onClick: () => addGalleryPhotos('food') },
+    { label: 'Our Rooms', onClick: () => addGalleryPhotos('room') },
+    { label: 'Cancel', secondary: true }
+  ]);
+}
+
+// "+ Add room photos" below the room photos while editing
+function updateRoomAdd() {
+  $$('.room-add').forEach(b => b.remove());
+  const media = $('.rf-media');
+  if (!editing || !media) return;
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'food-add room-add';
+  b.textContent = '+ Add room photos';
+  b.onclick = e => { e.preventDefault(); e.stopPropagation(); addGalleryPhotos('room'); };
+  media.appendChild(b);
 }
 
 // Food photos block: hidden from visitors until it has photos; always shown while editing.
@@ -592,7 +644,7 @@ function updateFoodPhotos() {
   const box = $('#food-photos');
   if (!box) return;
   const has = !!$('#food-grid button[data-full]');
-  box.hidden = !editing && !has;
+  box.hidden = false;
   box.classList.toggle('is-empty-food', !has);
   $$('.food-add', box).forEach(b => b.remove());
   if (!editing) return;
@@ -619,16 +671,21 @@ async function saveAll() {
       if (!owner || finalExtras.includes(owner)) texts[k] = v;
     });
     const hidden = [...new Set([...saved.hiddenGallery, ...pending.delStatic])];
-    await setDoc(doc(db, 'site', 'content'), { texts, hiddenGallery: hidden, extras: finalExtras, updatedAt: serverTimestamp() });
+    const hiddenRooms = [...new Set([...saved.hiddenRooms, ...pending.delRooms])];
+    await setDoc(doc(db, 'site', 'content'), { texts, hiddenGallery: hidden, hiddenRooms, extras: finalExtras, updatedAt: serverTimestamp() });
     for (const [key, v] of Object.entries(pending.images)) {
       await setDoc(doc(db, 'images', key), { full: v.full, thumb: v.thumb, updatedAt: serverTimestamp() });
     }
     let order = Date.now();
     for (const a of pending.adds) {
       const ref = await addDoc(collection(db, 'gallery'), { full: a.full, thumb: a.thumb, alt: a.alt || 'QFB Hotel photo', ...(a.album ? { album: a.album } : {}), order: order++, createdAt: serverTimestamp() });
-      $$(`button[data-tmp="${a.tmp}"]`).forEach(b => { delete b.dataset.tmp; b.dataset.gid = ref.id; });
+      $$(`button[data-tmp="${a.tmp}"]`).forEach(b => { delete b.dataset.tmp; b.dataset.gid = ref.id; b.dataset.album = a.album || ''; });
     }
     for (const id of pending.delDocs) await deleteDoc(doc(db, 'gallery', id));
+    for (const [id, album] of Object.entries(pending.moves)) {
+      await setDoc(doc(db, 'gallery', id), { album }, { merge: true });
+      $$(`button[data-gid="${id}"]`).forEach(b => b.dataset.album = album);
+    }
     if (pending.menu) {
       const m = pending.menu;
       const chunks = [];
@@ -642,9 +699,9 @@ async function saveAll() {
       await setDoc(doc(db, 'menu', 'meta'), { pages: m.pages.length, chunks: chunks.length, name: m.name, updatedAt: serverTimestamp() });
     }
 
-    saved = { texts, hiddenGallery: hidden, extras: finalExtras };
+    saved = { texts, hiddenGallery: hidden, hiddenRooms, extras: finalExtras };
     extras = finalExtras.map(x => ({ ...x }));
-    Object.assign(pending, { texts: {}, images: {}, adds: [], delStatic: new Set(), delDocs: new Set(), extras: false, menu: null });
+    Object.assign(pending, { texts: {}, images: {}, adds: [], delStatic: new Set(), delDocs: new Set(), delRooms: new Set(), moves: {}, extras: false, menu: null });
     setEditing(false);
     renderExtras();
     Object.entries(texts).forEach(([k, v]) => $$(`[data-edit="${k}"]`).forEach(el => el.textContent = String(v).replace(/[ \t]*\n\s*/g, '\n')));
