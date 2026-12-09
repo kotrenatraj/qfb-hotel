@@ -1350,3 +1350,54 @@ h2 { font-size: clamp(1.45rem, 1.1rem + 1.5vw, 2.05rem) !important; letter-spaci
 .phone-preview { display: block; font-size: .72rem; font-weight: 500; letter-spacing: 0; text-transform: none; color: #1d7a41; }
 .phone-preview[hidden], .phone-preview:empty { display: none; }
 .phone-preview b { font-variant-numeric: tabular-nums; }
+
+/* Estimate pop-up: long, clear up/down arrow (up = open the steps, down = fold them away) */
+.eg-chev { flex: 0 0 34px; height: 40px; display: grid; place-items: center; border-radius: 10px; opacity: 1 !important;
+  background: rgba(255,255,255,.14); box-shadow: inset 0 1px 0 rgba(255,255,255,.25), inset 0 -1px 0 rgba(0,0,0,.2);
+  transform: none !important; transition: background .2s; }
+.eg-chev svg { width: 14px; height: 30px; fill: none; stroke: #fff; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round;
+  transition: transform .25s ease; filter: drop-shadow(0 1px 1px rgba(0,0,0,.3)); }
+.enq-guide.open .eg-chev svg { transform: rotate(180deg); }
+.eg-head:hover .eg-chev { background: rgba(255,255,255,.24); }
+@media (prefers-reduced-motion: no-preference) {
+  .enq-guide:not(.open) .eg-chev svg { animation: eg-nudge 1.8s ease-in-out infinite; }
+  @keyframes eg-nudge { 0%, 60%, 100% { transform: translateY(0); } 30% { transform: translateY(-3px); } }
+}
+@media (max-width: 760px) { .eg-chev { flex-basis: 30px; height: 36px; } .eg-chev svg { height: 26px; } }
+
+/* Check-in date + Nights: labels sit exactly over the left edge of their own box, on one line */
+.contact-form .form-stay { display: grid !important; grid-template-columns: minmax(0, 1fr) auto !important; align-items: start !important;
+  justify-content: stretch !important; column-gap: .6rem; max-width: 440px !important; margin-inline: auto !important; width: 100%; }
+.contact-form .form-stay .stay-field { display: flex; flex-direction: column; align-items: flex-start; text-align: left !important; min-width: 0; }
+.contact-form .form-stay .stay-field .rf-label { text-align: left !important; margin: 0 0 .3rem .15rem !important; line-height: 1.2; height: 1.2em; }
+.contact-form .form-stay .date-wrap { width: 100%; }
+.contact-form .form-stay .date-wrap input { width: auto !important; flex: 1 1 auto !important; min-width: 0; }
+.contact-form .form-stay .date-wrap input, .contact-form .form-stay .clear-btn, .contact-form .form-stay .nights { height: 40px !important; min-height: 40px !important; }
+.contact-form .form-stay .nights { width: auto !important; }
+@media (max-width: 760px) {
+  .contact-form .form-stay { column-gap: .45rem; }
+  .contact-form .form-stay .date-wrap { gap: .3rem; }
+  .contact-form .form-stay .date-wrap input { padding: 0 .45rem !important; font-size: 14px !important; }
+  .contact-form .form-stay .clear-btn { min-width: 34px; padding: 0 .3rem; }
+  .contact-form .form-stay .n-btn { width: 30px !important; }
+  .contact-form .form-stay .n-val { font-size: .82rem; }
+}
+
+/* Guest Details: name on top, mobile (with country code) underneath, full width */
+.guest-row { grid-template-columns: 1.4rem minmax(0, 1fr) !important; align-items: start !important; gap: .5rem !important; }
+.guest-row .gn { display: grid; place-items: center; width: 1.4rem; height: 1.4rem; margin-top: .6rem; border-radius: 50%;
+  background: linear-gradient(180deg, #a3342d, var(--maroon)); color: #fff !important; font-size: .72rem !important; box-shadow: 0 2px 0 #4a0f0f; }
+.guest-fields { display: grid; gap: .4rem; min-width: 0; }
+.guest-row + .guest-row { padding-top: .55rem; border-top: 1px dashed var(--line); }
+.contact-form .guest-fields .phone-wrap input { font-size: 16px !important; font-weight: 600; letter-spacing: .05em; font-variant-numeric: tabular-nums; }
+.contact-form .guest-fields .phone-wrap input::placeholder { font-weight: 400; letter-spacing: 0; }
+.contact-form .cc-pick select { position: absolute; inset: 0; width: 100% !important; height: 100%; min-height: 0 !important;
+  opacity: 0; cursor: pointer; padding: 0 !important; border: 0 !important; font-size: 16px !important; }
+
+/* Labels centred over their own boxes (date label over the date box, not the ✕) */
+.contact-form .form-stay .stay-field { align-items: stretch !important; }
+.contact-form .form-stay .stay-field .rf-label { text-align: center !important; margin: 0 0 .3rem !important; }
+.contact-form .form-stay .stay-field:first-child .rf-label { padding-right: calc(var(--clear-w, 40px) + .4rem); }
+.contact-form .form-stay .clear-btn { width: var(--clear-w, 40px); min-width: var(--clear-w, 40px) !important; padding: 0 !important; }
+.contact-form .form-stay .date-wrap { gap: .4rem !important; }
+@media (max-width: 760px) { .contact-form .form-stay { --clear-w: 34px; } }
