@@ -1319,3 +1319,12 @@ h2 { font-size: clamp(1.45rem, 1.1rem + 1.5vw, 2.05rem) !important; letter-spaci
 }
 .contact-form .phone-wrap select { background-size: 5px 5px, 5px 5px !important; background-repeat: no-repeat !important; }
 .contact-form .form-row { align-items: start; }
+
+/* Enquiry protection notes (repeat / wait / limit reached) */
+.contact-form #email-send[hidden] { display: none !important; }
+.enq-guard-note { grid-column: 1 / -1 !important; margin: 0; padding: .6rem .8rem; border-radius: 10px; font-size: .8rem; line-height: 1.45; text-align: center;
+  background: #fff8ec; border: 1px solid #ecd6ad; color: #6b4a14; }
+.enq-guard-note[hidden] { display: none; }
+.enq-guard-note.limit { background: #edf8f1; border-color: #a9dcbc; color: #176536; }
+.enq-guard-note a { color: inherit; font-weight: 700; text-decoration: underline; }
+.contact-form.enq-limited > #wa-send { grid-column: 1 / -1 !important; justify-self: center !important; }

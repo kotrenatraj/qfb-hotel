@@ -157,6 +157,10 @@ document.getElementById('wa-send').addEventListener('click', () => {
 form.addEventListener('submit', async e => {
   e.preventDefault();
   if (window.qfbDatesMissing && window.qfbDatesMissing()) return;
+  const guard = enqGuardCheck();
+  if (guard === 'bot') { setStatus('Thank you! Your enquiry has been sent. We will call you shortly.', 'ok'); return; }
+  if (guard !== 'ok') return;
+  const sendSig = enqSignature();
   if (!WEB3FORMS_KEY) {
     sendWhatsApp();
     setStatus('Opening WhatsApp with your enquiry. Just press send there.', 'ok');
@@ -187,6 +191,7 @@ form.addEventListener('submit', async e => {
   ).catch(err => { console.warn('Enquiry email failed', err); return false; });
   const [okSaved, okEmailed] = await Promise.all([saved, emailed]);
   if (okSaved || okEmailed) {
+    enqGuardRecord(sendSig);
     form.reset();
     setFormOcc('single');
     setStatus('Thank you! Your enquiry has been sent. We will call you shortly.', 'ok');
@@ -195,6 +200,7 @@ form.addEventListener('submit', async e => {
     sendWhatsApp();
   }
   btn.disabled = false; btn.textContent = 'Send Enquiry';
+  enqGuardApply();
 });
 
 async function sendWeb3Forms(f) {
@@ -527,3 +533,76 @@ function enqData() {
   f.delete('phone_cc');
   return f;
 }
+
+// ---------- Enquiry protection: repeats, limits and bots ----------
+// - The same enquiry (nothing changed) can't be sent twice
+// - 2 minutes between enquiries from the same phone/browser
+// - At most 2 enquiries per guest (this browser or the same mobile number);
+//   after that only "Send on WhatsApp" is offered
+// - Forms completed in under 3 seconds are treated as bots (shown "thank you", nothing sent)
+const ENQ_GUARD = { max: 2, coolMs: 2 * 60 * 1000, minFillMs: 3000, key: 'qfbEnqSent' };
+let enqFirstTouch = 0;
+['focusin', 'input', 'pointerdown', 'keydown'].forEach(ev => form.addEventListener(ev, () => { if (!enqFirstTouch) enqFirstTouch = Date.now(); }, { passive: true }));
+function enqSent() {
+  try { const a = JSON.parse(localStorage.getItem(ENQ_GUARD.key) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; }
+}
+function enqSignature() {
+  const f = enqData();
+  f.delete('botcheck');
+  return [...f.entries()].map(([k, v]) => `${k}=${String(v).trim().toLowerCase().replace(/\s+/g, ' ')}`).sort().join('&');
+}
+function enqPhoneKey() { return (typeof fullPhone === 'function' ? fullPhone() : '').replace(/\D/g, ''); }
+function enqGuardNote(html, kind) {
+  let n = document.getElementById('enq-guard-note');
+  if (!n) {
+    n = document.createElement('p');
+    n.id = 'enq-guard-note';
+    n.setAttribute('role', 'status');
+    document.getElementById('email-send').before(n);
+  }
+  if (html && kind !== 'limit') setStatus('');
+  n.className = 'enq-guard-note ' + (kind || '');
+  n.innerHTML = html;
+  n.hidden = !html;
+}
+function enqLimitReached(phoneKey) {
+  const sent = enqSent();
+  return sent.length >= ENQ_GUARD.max || (!!phoneKey && sent.filter(s => s.p === phoneKey).length >= ENQ_GUARD.max);
+}
+function enqGuardApply() {
+  const limited = enqLimitReached(enqPhoneKey());
+  form.classList.toggle('enq-limited', limited);
+  const send = document.getElementById('email-send');
+  send.hidden = limited;
+  if (limited) enqGuardNote('You have already sent us <b>2 enquiries</b>. To reach us again, please tap <b>Send on WhatsApp</b> below, or call <a href="tel:+918310516238">+91 83105 16238</a>.', 'limit');
+  else if (document.getElementById('enq-guard-note')?.classList.contains('limit')) enqGuardNote('');
+  return limited;
+}
+function enqGuardCheck() {
+  if (form.elements.botcheck && form.elements.botcheck.checked) return 'bot';
+  if (!enqFirstTouch || Date.now() - enqFirstTouch < ENQ_GUARD.minFillMs) return 'bot';
+  if (enqGuardApply()) return 'limit';
+  const sent = enqSent(), sig = enqSignature();
+  if (sent.some(s => s.s === sig)) {
+    enqGuardNote('We have already received <b>this same enquiry</b>. Change your dates or details to send a new one, or use <b>Send on WhatsApp</b>.', 'dup');
+    return 'dup';
+  }
+  const last = sent.reduce((m, s) => Math.max(m, s.t || 0), 0);
+  const wait = last + ENQ_GUARD.coolMs - Date.now();
+  if (wait > 0) {
+    const secs = Math.ceil(wait / 1000);
+    enqGuardNote(`Thanks, your last enquiry is with us. Please wait <b>${secs > 60 ? Math.ceil(secs / 60) + ' min' : secs + ' sec'}</b> before sending another, or use <b>Send on WhatsApp</b>.`, 'wait');
+    return 'wait';
+  }
+  enqGuardNote('');
+  return 'ok';
+}
+function enqGuardRecord(sig) {
+  const sent = enqSent();
+  sent.push({ t: Date.now(), s: sig, p: enqPhoneKey() });
+  try { localStorage.setItem(ENQ_GUARD.key, JSON.stringify(sent.slice(-10))); } catch (e) {}
+}
+// Clear a "same enquiry" / "please wait" note as soon as something changes
+form.addEventListener('input', () => { const n = document.getElementById('enq-guard-note'); if (n && !n.classList.contains('limit')) enqGuardNote(''); enqGuardApply(); });
+form.addEventListener('change', () => enqGuardApply());
+enqGuardApply();
