@@ -204,10 +204,17 @@ const enquiryText = () => {
 const sendWhatsApp = () => window.open(`https://wa.me/918310516238?text=${encodeURIComponent(enquiryText())}`, '_blank', 'noopener');
 
 document.getElementById('wa-send').addEventListener('click', () => {
-  if (!form.reportValidity()) return;
-  if (window.qfbDatesMissing && window.qfbDatesMissing()) return;
+  // Details missing or incomplete: still open WhatsApp with whatever is filled in, like the
+  // mail-app link. This is just like the WhatsApp link in the bottom bar, so it is not counted
+  // towards the 2-enquiry limit; the guest finishes the message in WhatsApp.
+  const complete = form.checkValidity() && !!form.elements.checkin.value;
+  if (!complete) {
+    sendWhatsApp();
+    setStatus('WhatsApp is opening. Add your details there and press send.', 'ok');
+    return;
+  }
   const guard = enqGuardCheck('w');
-  if (guard === 'bot') return;
+  if (guard === 'bot') { sendWhatsApp(); return; }
   if (guard !== 'ok') return;
   const sig = enqSignature();
   sendWhatsApp();
