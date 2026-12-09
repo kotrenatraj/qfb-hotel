@@ -128,11 +128,6 @@ form.elements.checkin.min = today;
 // own mail app. Both open with the form details already filled in.
 const statusEl = document.getElementById('form-status');
 const setStatus = (msg, cls) => { statusEl.textContent = msg; statusEl.className = 'form-status ' + (cls || ''); };
-// "or email us from your own mail app": opens the guest's mail app with whatever they have filled in
-document.getElementById('mail-alt-link').addEventListener('click', e => {
-  const body = enquiryText();
-  e.currentTarget.href = 'mailto:qfbhotel@gmail.com?subject=' + encodeURIComponent('Room enquiry') + '&body=' + encodeURIComponent(body);
-});
 const enquiryText = () => {
   const f = enqData();
   return [
@@ -149,7 +144,12 @@ const enquiryText = () => {
     f.get('message') && `Message: ${f.get('message')}`
   ].filter(Boolean).join('\n');
 };
-const sendWhatsApp = () => window.open(`https://wa.me/918310516238?text=${encodeURIComponent(enquiryText())}`, '_blank', 'noopener');
+const waUrl = () => `https://wa.me/918310516238?text=${encodeURIComponent(enquiryText())}`;
+const mailUrl = () => 'mailto:qfbhotel@gmail.com?subject=' + encodeURIComponent('Room enquiry') + '&body=' + encodeURIComponent(enquiryText());
+const sendWhatsApp = () => window.open(waUrl(), '_blank', 'noopener');
+// The mail-app link and the hourglass WhatsApp number / email open with whatever the guest has filled in
+document.querySelectorAll('#mail-alt-link, .egc-mail').forEach(a => a.addEventListener('click', () => { a.href = mailUrl(); }));
+document.querySelectorAll('.egc-num').forEach(a => a.addEventListener('click', () => { a.href = waUrl(); }));
 
 // Send on WhatsApp: always opens WhatsApp with whatever is filled in (even nothing)
 document.getElementById('wa-send').addEventListener('click', () => {
@@ -157,9 +157,9 @@ document.getElementById('wa-send').addEventListener('click', () => {
   if (window.qfbGuideOpened) window.qfbGuideOpened();
   setStatus('WhatsApp is opening with your enquiry. Just press send there.', 'ok');
 });
-document.getElementById('mail-alt-link').addEventListener('click', () => {
+document.querySelectorAll('#mail-alt-link, .egc-mail, .egc-num').forEach(a => a.addEventListener('click', () => {
   if (window.qfbGuideOpened) window.qfbGuideOpened();
-});
+}));
 // Pressing Enter in a field does nothing (there is no automated sending)
 form.addEventListener('submit', e => e.preventDefault());
 
