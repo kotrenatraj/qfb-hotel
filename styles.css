@@ -1364,3 +1364,21 @@ h2 { font-size: clamp(1.45rem, 1.1rem + 1.5vw, 2.05rem) !important; letter-spaci
   @keyframes eg-nudge { 0%, 60%, 100% { transform: translateY(0); } 30% { transform: translateY(-3px); } }
 }
 @media (max-width: 760px) { .eg-chev { flex-basis: 30px; height: 36px; } .eg-chev svg { height: 26px; } }
+
+/* Check-in date + Nights: labels sit exactly over the left edge of their own box, on one line */
+.contact-form .form-stay { display: grid !important; grid-template-columns: minmax(0, 1fr) auto !important; align-items: start !important;
+  justify-content: stretch !important; column-gap: .6rem; max-width: 440px !important; margin-inline: auto !important; width: 100%; }
+.contact-form .form-stay .stay-field { display: flex; flex-direction: column; align-items: flex-start; text-align: left !important; min-width: 0; }
+.contact-form .form-stay .stay-field .rf-label { text-align: left !important; margin: 0 0 .3rem .15rem !important; line-height: 1.2; height: 1.2em; }
+.contact-form .form-stay .date-wrap { width: 100%; }
+.contact-form .form-stay .date-wrap input { width: auto !important; flex: 1 1 auto !important; min-width: 0; }
+.contact-form .form-stay .date-wrap input, .contact-form .form-stay .clear-btn, .contact-form .form-stay .nights { height: 40px !important; min-height: 40px !important; }
+.contact-form .form-stay .nights { width: auto !important; }
+@media (max-width: 760px) {
+  .contact-form .form-stay { column-gap: .45rem; }
+  .contact-form .form-stay .date-wrap { gap: .3rem; }
+  .contact-form .form-stay .date-wrap input { padding: 0 .45rem !important; font-size: 14px !important; }
+  .contact-form .form-stay .clear-btn { min-width: 34px; padding: 0 .3rem; }
+  .contact-form .form-stay .n-btn { width: 30px !important; }
+  .contact-form .form-stay .n-val { font-size: .82rem; }
+}
