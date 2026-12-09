@@ -124,42 +124,8 @@ const today = new Date().toISOString().split('T')[0];
 form.elements.checkin.min = today;
 
 // ---------- Enquiry form ----------
-// EmailJS sends the enquiry email through the hotel's own Gmail (https://www.emailjs.com).
-// While any of the three values is empty, "Send Enquiry" opens WhatsApp instead, so no enquiry is lost.
-const EMAILJS = { serviceId: 'service_un8g72h', templateId: 'template_ujew50k', publicKey: 'PsjSd9nXZzN6UcGOT' };
-// Google reCAPTCHA v2 ("I'm not a robot"). Paste the Site Key here; EmailJS then checks every
-// enquiry on its own servers (template Settings > Enable reCAPTCHA V2 verification + Secret Key),
-// so emails without a ticked box are refused even if someone changes this page's code.
-// While it is empty, no box is shown and enquiries are sent as before.
-const RECAPTCHA_SITE_KEY = '6LfuqkMuAAAAAJSaGiSJHGP0hGI9KzkpQbHl_C0K';
-let captchaId = null;
-const captchaOn = () => !!RECAPTCHA_SITE_KEY;
-function captchaRender() {
-  const box = document.getElementById('captcha-box');
-  if (!box || captchaId !== null || !window.grecaptcha || !grecaptcha.render) return;
-  box.hidden = false;
-  captchaId = grecaptcha.render(box.querySelector('.captcha-slot'), {
-    sitekey: RECAPTCHA_SITE_KEY,
-    callback: () => box.classList.remove('need'),
-    'expired-callback': () => grecaptcha.reset(captchaId)
-  });
-}
-window.qfbCaptchaReady = captchaRender;
-if (captchaOn()) {
-  const s = document.createElement('script');
-  s.src = 'https://www.google.com/recaptcha/api.js?render=explicit&onload=qfbCaptchaReady';
-  s.async = true; s.defer = true;
-  document.head.appendChild(s);
-}
-const captchaToken = () => (captchaId !== null && window.grecaptcha ? grecaptcha.getResponse(captchaId) : '');
-const captchaReset = () => { if (captchaId !== null && window.grecaptcha) grecaptcha.reset(captchaId); };
-function captchaAsk(msg) {
-  const box = document.getElementById('captcha-box');
-  box.classList.add('need');
-  box.querySelector('.captcha-msg').textContent = msg;
-  box.scrollIntoView({ block: 'center', behavior: 'smooth' });
-}
-
+// No automated sending: the guest sends their enquiry themselves, on WhatsApp or from their
+// own mail app. Both open with the form details already filled in.
 const statusEl = document.getElementById('form-status');
 const setStatus = (msg, cls) => { statusEl.textContent = msg; statusEl.className = 'form-status ' + (cls || ''); };
 // "or email us from your own mail app": opens the guest's mail app with whatever they have filled in
@@ -167,24 +133,6 @@ document.getElementById('mail-alt-link').addEventListener('click', e => {
   const body = enquiryText();
   e.currentTarget.href = 'mailto:qfbhotel@gmail.com?subject=' + encodeURIComponent('Room enquiry') + '&body=' + encodeURIComponent(body);
 });
-// Pop-up shown whenever the email could not go out, so a guest never thinks it was sent
-function showEmailDown() {
-  setStatus('Email could not be sent just now. Please call +91 83105 16238, or WhatsApp that number from your own phone.', 'err');
-  const d = document.getElementById('enq-fail');
-  if (d && d.showModal && !d.open) d.showModal();
-}
-(() => {
-  const d = document.getElementById('enq-fail');
-  if (!d) return;
-  document.getElementById('ef-close').addEventListener('click', () => d.close());
-  d.addEventListener('click', e => { if (e.target === d) d.close(); });
-  const copy = document.getElementById('ef-copy');
-  copy.addEventListener('click', () => {
-    const ok = () => { copy.textContent = 'Number copied'; setTimeout(() => { copy.textContent = 'Copy number'; }, 2500); };
-    if (navigator.clipboard) navigator.clipboard.writeText('+918310516238').then(ok, ok); else ok();
-  });
-})();
-
 const enquiryText = () => {
   const f = enqData();
   return [
@@ -203,93 +151,17 @@ const enquiryText = () => {
 };
 const sendWhatsApp = () => window.open(`https://wa.me/918310516238?text=${encodeURIComponent(enquiryText())}`, '_blank', 'noopener');
 
+// Send on WhatsApp: always opens WhatsApp with whatever is filled in (even nothing)
 document.getElementById('wa-send').addEventListener('click', () => {
-  // Details missing or incomplete: still open WhatsApp with whatever is filled in, like the
-  // mail-app link. This is just like the WhatsApp link in the bottom bar, so it is not counted
-  // towards the 2-enquiry limit; the guest finishes the message in WhatsApp.
-  const complete = form.checkValidity() && !!form.elements.checkin.value;
-  if (!complete) {
-    sendWhatsApp();
-    setStatus('WhatsApp is opening. Add your details there and press send.', 'ok');
-    return;
-  }
-  const guard = enqGuardCheck('w');
-  if (guard === 'bot') { sendWhatsApp(); return; }
-  if (guard !== 'ok') return;
-  const sig = enqSignature();
   sendWhatsApp();
-  enqGuardRecord(sig, 'w');
-  if (window.qfbGuideFinish) window.qfbGuideFinish();
+  if (window.qfbGuideOpened) window.qfbGuideOpened();
   setStatus('WhatsApp is opening with your enquiry. Just press send there.', 'ok');
-  enqGuardApply();
 });
-
-form.addEventListener('submit', async e => {
-  e.preventDefault();
-  if (window.qfbDatesMissing && window.qfbDatesMissing()) return;
-  const guard = enqGuardCheck();
-  if (guard === 'bot') { setStatus('Thank you! Your enquiry has been sent. We will call you shortly.', 'ok'); return; }
-  if (guard !== 'ok') return;
-  const sendSig = enqSignature();
-  const captcha = captchaOn() ? captchaToken() : '';
-  if (captchaOn() && !captcha) return captchaAsk(captchaId === null
-    ? 'The robot check is still loading. Please wait a moment, or call +91 83105 16238.'
-    : 'Please tick \u201cI\u2019m not a robot\u201d, then press Send Enquiry.');
-  if (!(EMAILJS.serviceId && EMAILJS.templateId && EMAILJS.publicKey)) {
-    sendWhatsApp();
-    setStatus('Opening WhatsApp with your enquiry. Just press send there.', 'ok');
-    return;
-  }
-  const btn = document.getElementById('email-send');
-  btn.disabled = true; btn.textContent = 'Sending...'; setStatus('');
-  const f = enqData();
-  if (f.get('botcheck')) { setStatus('Thank you! Your enquiry has been sent. We will call you shortly.', 'ok'); btn.disabled = false; btn.textContent = 'Send Enquiry'; return; }
-  const guests = [1, 2, 3].map(i => (f.get(`guest${i}_name`) || f.get(`guest${i}_mobile`)) ? `${f.get(`guest${i}_name`) || '-'} (${f.get(`guest${i}_mobile`) || '-'})` : '').filter(Boolean).join(', ');
-  const record = {
-    name: f.get('name'), phone: f.get('phone'), email: f.get('email'),
-    checkin: f.get('checkin'), checkout: f.get('checkout'), nights: f.get('checkin') ? String(nights) : '',
-    occupancy: f.get('occupancy'), estimate: f.get('estimate'), guests, message: f.get('message'), site: location.host
-  };
-  // 1) Save a copy for the owner (shown under "Enquiries" after sign-in)
-  const saved = (window.qfbSaveEnquiry ? window.qfbSaveEnquiry(record) : Promise.reject(new Error('not ready')))
-    .then(() => true, err => { console.warn('Enquiry not saved', err); return false; });
-  // 2) Email it through EmailJS (hotel Gmail)
-  const emailed = fetch('https://api.emailjs.com/api/v1.0/email/send', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ service_id: EMAILJS.serviceId, template_id: EMAILJS.templateId, user_id: EMAILJS.publicKey,
-          template_params: { ...record, enquiry_text: enquiryText(), ...(captcha ? { 'g-recaptcha-response': captcha } : {}) } })
-      }).then(async r => {
-        if (!r.ok && captcha && /captcha/i.test(await r.text().catch(() => ''))) return 'captcha';
-        return r.ok;
-      }).catch(err => { console.warn('Enquiry email failed', err); return false; });
-  const [okSaved, okEmailed] = await Promise.all([saved, emailed]);
-  captchaReset();
-  if (okEmailed === 'captcha') {
-    btn.disabled = false; btn.textContent = 'Send Enquiry';
-    return captchaAsk('The robot check timed out. Please tick \u201cI\u2019m not a robot\u201d again and press Send Enquiry.');
-  }
-  if (!okEmailed) {
-    // e.g. the email service's monthly limit is used up: never show "sent" when no email went out
-    btn.disabled = false; btn.textContent = 'Send Enquiry';
-    enqGuardApply();
-    return showEmailDown();
-  }
-  if (okSaved || okEmailed) {
-    enqGuardRecord(sendSig);
-    if (window.qfbGuideFinish) window.qfbGuideFinish();
-    form.reset();
-    setFormOcc('single');
-    setStatus('Thank you! Your enquiry has been sent. We will call you shortly.', 'ok');
-  } else {
-    setStatus('Email could not be sent just now, so we opened WhatsApp with your enquiry instead.', 'err');
-    sendWhatsApp();
-  }
-  btn.disabled = false; btn.textContent = 'Send Enquiry';
-  enqGuardApply();
+document.getElementById('mail-alt-link').addEventListener('click', () => {
+  if (window.qfbGuideOpened) window.qfbGuideOpened();
 });
-
-
+// Pressing Enter in a field does nothing (there is no automated sending)
+form.addEventListener('submit', e => e.preventDefault());
 
 // =====================================================================
 // Tariffs: fixed labels, editable amount + GST %, nights, total pop-up
@@ -424,14 +296,6 @@ document.getElementById('form-clear').addEventListener('click', () => { form.ele
 // "Send an Enquiry" links (hero, menu bar) just scroll to the form; never remember old dates
 function clearRememberedDates() { form.elements.checkin.value = ''; updateStay(); }
 window.addEventListener('pageshow', clearRememberedDates);
-function datesMissing() {
-  if (form.elements.checkin.value) return false;
-  setStatus('Please select your check-in date.', 'err');
-  form.elements.checkin.focus();
-  try { form.elements.checkin.showPicker(); } catch (e) {}
-  return true;
-}
-window.qfbDatesMissing = datesMissing;
 updateStay();
 updateRoomPrices();
 window.qfbUpdateTariffs = () => { updateRoomPrices(); updateStay(); };
@@ -464,8 +328,7 @@ window.qfbUpdateTariffs = () => { updateRoomPrices(); updateStay(); };
 
 // ---------- Enquiry guide: hourglass helper beside the form ----------
 // Shows whenever the Enquiry section is on screen, ticks each step as the guest
-// fills it in, and always shows the hotel's WhatsApp number and email. It stays after
-// an enquiry is sent (showing "sent") and in the quiet state after the enquiry limit.
+// fills it in, and always shows Call now, the hotel's WhatsApp number and email.
 (() => {
   const guide = document.getElementById('enq-guide');
   const sec = document.querySelector('.enquiry-sec');
@@ -477,7 +340,7 @@ window.qfbUpdateTariffs = () => { updateRoomPrices(); updateStay(); };
   const title = guide.querySelector('.eg-titles strong');
   const labels = { details: 'Your details', occ: 'Choose occupancy', date: 'Pick check-in date', nights: 'Set number of nights' };
   let nightsTouched = false;
-  let sent = false;
+  let opened = false;
 
   const ok = n => form.elements[n] && form.elements[n].value.trim() && form.elements[n].checkValidity();
   const state = () => ({
@@ -487,36 +350,30 @@ window.qfbUpdateTariffs = () => { updateRoomPrices(); updateStay(); };
     nights: !!form.elements.checkin.value || nightsTouched
   });
   const update = () => {
-    const quiet = document.documentElement.classList.contains('enq-quiet');
     const st = state();
     let current = null, count = 0;
     steps.forEach(li => {
-      const k = li.dataset.step, d = sent || st[k];
+      const k = li.dataset.step, d = st[k];
       li.classList.toggle('done', d);
       if (d) count++; else if (!current) current = k;
-      li.classList.toggle('current', !quiet && k === current);
+      li.classList.toggle('current', k === current);
     });
     const all = count === steps.length;
-    guide.classList.toggle('all-done', all || quiet);
-    guide.classList.toggle('quiet', quiet);
-    if (quiet) {
-      title.textContent = 'Reach us directly';
-      now.textContent = 'Call, WhatsApp or email us';
-      foot.innerHTML = 'Please <b>call us</b>, or send your booking details on <b>WhatsApp</b> or <b>email</b> to the contacts below.';
-    } else if (sent) {
-      title.textContent = 'Enquiry sent';
-      now.textContent = 'Thank you · we will call you shortly';
-      foot.innerHTML = 'Your enquiry is with us. To add anything, send it on <b>WhatsApp</b> or <b>email</b> to the contacts below.';
+    guide.classList.toggle('all-done', all);
+    if (opened) {
+      title.textContent = 'Almost done';
+      now.textContent = 'Press send in WhatsApp or your mail app';
+      foot.innerHTML = 'Your details are filled in for you. Just press <b>send</b> there. To change anything, edit the form and tap again.';
     } else {
       title.textContent = 'Get your estimate';
       now.textContent = all ? 'All set · ready to send' : `Step ${steps.findIndex(l => l.dataset.step === current) + 1} of ${steps.length} · ${labels[current]}`;
       foot.innerHTML = all
-        ? 'Your estimate is shown under the dates. Press <b>Send Enquiry</b> to send it to us.'
-        : 'Your estimate (tariff + GST) appears right under the dates. Then press <b>Send Enquiry</b>.';
+        ? 'Your estimate is shown under the dates. Tap <b>Send on WhatsApp</b>, or email us from your mail app.'
+        : 'Your estimate (tariff + GST) appears right under the dates. Then tap <b>Send on WhatsApp</b>, or email us from your mail app.';
     }
   };
-  // A new enquiry starts as soon as the guest types again after sending
-  form.addEventListener('input', () => { sent = false; });
+  // Back to the steps as soon as the guest changes anything
+  form.addEventListener('input', () => { opened = false; });
   ['input', 'change'].forEach(ev => form.addEventListener(ev, () => setTimeout(update, 0)));
   form.addEventListener('click', e => {
     if (e.target.closest('.n-btn')) nightsTouched = true;
@@ -535,9 +392,8 @@ window.qfbUpdateTariffs = () => { updateRoomPrices(); updateStay(); };
   setOpen(!matchMedia('(max-width: 1299px)').matches);
   toggle.addEventListener('click', () => setOpen(!guide.classList.contains('open')));
 
-  // Called only once an enquiry really went out (email or WhatsApp): show "sent", stay on screen
-  window.qfbGuideFinish = () => { sent = true; nightsTouched = false; update(); };
-  window.qfbGuideUpdate = update;
+  // WhatsApp or the mail app was opened: remind the guest to press send there
+  window.qfbGuideOpened = () => { opened = true; update(); };
   update();
 })();
 
@@ -623,97 +479,6 @@ function enqData() {
   });
   return f;
 }
-
-// ---------- Enquiry protection: repeats, limits and bots ----------
-// - The same enquiry (nothing changed) can't be sent twice
-// - 2 minutes between enquiries from the same phone/browser
-// - At most 2 enquiries by email and 2 by WhatsApp per guest (this browser or the same
-//   mobile number); after that the form quietly offers only Call Now, the number to
-//   WhatsApp from their own mobile, and the hotel email to write to from their own email
-// - Forms completed in under 3 seconds are treated as bots (shown "thank you", nothing sent)
-const ENQ_GUARD = { max: 2, coolMs: 2 * 60 * 1000, minFillMs: 3000, key: 'qfbEnqSent' };
-let enqFirstTouch = 0;
-['focusin', 'input', 'pointerdown', 'keydown'].forEach(ev => form.addEventListener(ev, () => { if (!enqFirstTouch) enqFirstTouch = Date.now(); }, { passive: true }));
-function enqSent() {
-  try { const a = JSON.parse(localStorage.getItem(ENQ_GUARD.key) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; }
-}
-function enqSignature() {
-  const f = enqData();
-  f.delete('botcheck');
-  return [...f.entries()].map(([k, v]) => `${k}=${String(v).trim().toLowerCase().replace(/\s+/g, ' ')}`).sort().join('&');
-}
-function enqPhoneKey() { return (typeof fullPhone === 'function' ? fullPhone() : '').replace(/\D/g, ''); }
-function enqGuardNote(html, kind) {
-  let n = document.getElementById('enq-guard-note');
-  if (!n) {
-    n = document.createElement('p');
-    n.id = 'enq-guard-note';
-    n.setAttribute('role', 'status');
-    document.getElementById('email-send').before(n);
-  }
-  if (html && kind !== 'limit') setStatus('');
-  n.className = 'enq-guard-note ' + (kind || '');
-  n.innerHTML = html;
-  n.hidden = !html;
-}
-const isWa = s => s.c === 'w';
-const enqLimitReached = (channel, pk) => {
-  const sent = enqSent().filter(s => channel === 'w' ? isWa(s) : !isWa(s));
-  return sent.length >= ENQ_GUARD.max || (!!pk && sent.filter(s => s.p === pk).length >= ENQ_GUARD.max);
-};
-function enqGuardApply() {
-  const pk = enqPhoneKey();
-  // Once a guest has used up their enquiries (2 by email or 2 by WhatsApp), quietly offer only
-  // Call Now and "WhatsApp us from your mobile": no counts or limits are mentioned
-  const quiet = enqLimitReached('e', pk) || enqLimitReached('w', pk);
-  form.classList.toggle('enq-limited', quiet);
-  form.classList.toggle('enq-closed', quiet);
-  document.getElementById('email-send').hidden = quiet;
-  document.getElementById('wa-send').hidden = quiet;
-  document.documentElement.classList.toggle('wa-closed', quiet);
-  document.documentElement.classList.toggle('enq-quiet', quiet);
-  if (window.qfbGuideUpdate) window.qfbGuideUpdate();
-  const cur = document.getElementById('enq-guard-note');
-  if (quiet) enqGuardNote('<span class="q-line">For a quick reply, please call us, or send your enquiry from your own mobile on WhatsApp or from your own email:</span>'
-    + '<a class="btn q-call" href="tel:+918310516238"><svg class="ic"><use href="#i-phone"/></svg>Call Now</a>'
-    + '<span class="q-num"><svg class="ic"><use href="#i-wa"/></svg>+91 83105 16238</span>'
-    + '<a class="q-num q-mail" href="mailto:qfbhotel@gmail.com?subject=Room%20enquiry"><svg class="ic"><use href="#i-mail"/></svg>qfbhotel@gmail.com</a>', 'limit quiet');
-  else if (cur && cur.classList.contains('limit')) enqGuardNote('');
-  return quiet;
-}
-function enqGuardCheck(channel) {
-  channel = channel || 'e';
-  if (form.elements.botcheck && form.elements.botcheck.checked) return 'bot';
-  if (!enqFirstTouch || Date.now() - enqFirstTouch < ENQ_GUARD.minFillMs) return 'bot';
-  if (enqGuardApply()) return 'limit';
-  const sent = enqSent(), sig = enqSignature();
-  if (sent.some(s => s.s === sig)) {
-    enqGuardNote('We have already received <b>this same enquiry</b>' + '. Change your dates or details to send a new one.', 'dup');
-    return 'dup';
-  }
-  const last = sent.reduce((m, s) => Math.max(m, s.t || 0), 0);
-  const wait = last + ENQ_GUARD.coolMs - Date.now();
-  if (wait > 0) {
-    const secs = Math.ceil(wait / 1000);
-    enqGuardNote(`Thanks, your last enquiry is with us. Please wait <b>${secs > 60 ? Math.ceil(secs / 60) + ' min' : secs + ' sec'}</b> before sending another.`, 'wait');
-    return 'wait';
-  }
-  enqGuardNote('');
-  return 'ok';
-}
-function enqGuardRecord(sig, channel) {
-  const sent = enqSent();
-  sent.push({ t: Date.now(), s: sig, p: enqPhoneKey(), c: channel === 'w' ? 'w' : 'e' });
-  try { localStorage.setItem(ENQ_GUARD.key, JSON.stringify(sent.slice(-20))); } catch (e) {}
-}
-document.addEventListener('click', e => {
-  const a = e.target.closest('a[href^="https://wa.me"]');
-  if (a && document.documentElement.classList.contains('wa-closed')) e.preventDefault();
-}, true);
-// Clear a "same enquiry" / "please wait" note as soon as something changes
-form.addEventListener('input', () => { const n = document.getElementById('enq-guard-note'); if (n && !n.classList.contains('limit')) enqGuardNote(''); enqGuardApply(); });
-form.addEventListener('change', () => enqGuardApply());
-enqGuardApply();
 
 // ---------- Mobile number: slim picker face, grouped digits, live preview ----------
 (() => {

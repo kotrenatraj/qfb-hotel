@@ -735,10 +735,10 @@ body.owner-editing .custom-section { padding-top: 2.4rem !important; }
 .inline-list { display: flex; flex-wrap: wrap; justify-content: center; column-gap: 1.1em; row-gap: .15em; font-size: .85rem; line-height: 1.6; color: var(--muted); }
 .inline-list .item + .item::before { content: none !important; }
 
-/* Form: Send Enquiry and WhatsApp on one row */
+/* Form: two-column grid */
 .contact-form { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 .contact-form > * { grid-column: 1 / -1; }
-.contact-form > #email-send, .contact-form > #wa-send { grid-column: auto; width: 100% !important; min-width: 0 !important; max-width: none !important; justify-self: stretch; }
+.contact-form > #wa-send { grid-column: auto; width: 100% !important; min-width: 0 !important; max-width: none !important; justify-self: stretch; }
 
 @media (max-width: 760px) {
   .inline-list { font-size: .74rem; column-gap: 1em; }
@@ -776,13 +776,13 @@ body.owner-editing .custom-section { padding-top: 2.4rem !important; }
   .form-estimate { padding: .5rem .7rem; font-size: .78rem; }
   .guests { padding: .55rem .6rem .6rem; }
   .guest-row input { min-height: 38px; }
-  .contact-form > #email-send, .contact-form > #wa-send { padding: .5rem .4rem; font-size: .8rem; min-height: 40px; white-space: nowrap; }
+  .contact-form > #wa-send { padding: .5rem .4rem; font-size: .8rem; min-height: 40px; white-space: nowrap; }
   .contact-form > #wa-send .ic { margin-right: .25em; }
 }
 .section-head .inline-list { font-size: .85rem; }
 @media (max-width: 760px) {
   .section-head .inline-list { font-size: .74rem; line-height: 1.55; }
-  .contact-form > #email-send, .contact-form > #wa-send { font-size: .76rem; padding: .45rem .3rem; }
+  .contact-form > #wa-send { font-size: .76rem; padding: .45rem .3rem; }
   .contact-form > #wa-send .ic { width: .95em; height: .95em; }
 }
 
@@ -982,13 +982,12 @@ h2 { font-size: clamp(1.45rem, 1.1rem + 1.5vw, 2.05rem) !important; letter-spaci
 .contact-actions { justify-content: flex-start; }
 .rf-body .btn, .room-body .btn { align-self: center !important; width: auto !important; }
 .nav-cta .btn { width: auto !important; }
-/* Enquiry form: Send Enquiry + WhatsApp side by side in the centre */
-.contact-form > #email-send { justify-self: end !important; width: auto !important; min-width: 0 !important; max-width: none !important; }
+/* Enquiry form: Send on WhatsApp in the centre */
 .contact-form > #wa-send { justify-self: start !important; width: auto !important; min-width: 0 !important; max-width: none !important; }
 @media (max-width: 760px) {
   .hero-actions { justify-content: flex-start; }
   .contact-actions { display: flex !important; justify-content: center; max-width: none !important; }
-  .contact-form > #email-send, .contact-form > #wa-send { grid-column: 1 / -1 !important; justify-self: center !important; width: 220px !important; max-width: 100% !important; font-size: .84rem !important; }
+  .contact-form > #wa-send { grid-column: 1 / -1 !important; justify-self: center !important; width: 220px !important; max-width: 100% !important; font-size: .84rem !important; }
   .contact-form > #wa-send { margin-top: -.15rem; }
   .nav-cta { text-align: center; }
 }
@@ -1320,15 +1319,6 @@ h2 { font-size: clamp(1.45rem, 1.1rem + 1.5vw, 2.05rem) !important; letter-spaci
 .contact-form .phone-wrap select { background-size: 5px 5px, 5px 5px !important; background-repeat: no-repeat !important; }
 .contact-form .form-row { align-items: start; }
 
-/* Enquiry protection notes (repeat / wait / limit reached) */
-.contact-form #email-send[hidden], .contact-form #wa-send[hidden] { display: none !important; }
-.enq-guard-note { grid-column: 1 / -1 !important; margin: 0; padding: .6rem .8rem; border-radius: 10px; font-size: .8rem; line-height: 1.45; text-align: center;
-  background: #fff8ec; border: 1px solid #ecd6ad; color: #6b4a14; }
-.enq-guard-note[hidden] { display: none; }
-.enq-guard-note.limit { background: #edf8f1; border-color: #a9dcbc; color: #176536; }
-.enq-guard-note a { color: inherit; font-weight: 700; text-decoration: underline; }
-.contact-form.enq-limited > #wa-send { grid-column: 1 / -1 !important; justify-self: center !important; }
-
 /* Mobile number, round 2: full-width row on phones, slim flag picker, grouped digits, preview */
 @media (max-width: 760px) {
   .contact-form .form-row { grid-template-columns: minmax(0, 1fr) !important; }
@@ -1402,28 +1392,6 @@ h2 { font-size: clamp(1.45rem, 1.1rem + 1.5vw, 2.05rem) !important; letter-spaci
 .contact-form .form-stay .date-wrap { gap: .4rem !important; }
 @media (max-width: 760px) { .contact-form .form-stay { --clear-w: 34px; } }
 
-/* "Email is temporarily unavailable" pop-up */
-.enq-fail { border: 0; border-radius: 18px; padding: 1.6rem 1.4rem 1.1rem; max-width: min(420px, calc(100vw - 2rem)); width: 100%;
-  text-align: center; color: var(--ink); background: linear-gradient(180deg, #fff, var(--cream));
-  box-shadow: 0 24px 60px rgba(40, 10, 10, .35), inset 0 1px 0 #fff; }
-.enq-fail::backdrop { background: rgba(35, 15, 15, .55); backdrop-filter: blur(2px); }
-.enq-fail[open] { animation: efIn .22s ease-out; }
-@keyframes efIn { from { opacity: 0; transform: translateY(10px) scale(.97); } to { opacity: 1; transform: none; } }
-.enq-fail .ef-ic { display: inline-grid; place-items: center; width: 52px; height: 52px; border-radius: 50%;
-  background: #fdecea; color: #b3261e; box-shadow: inset 0 -2px 0 rgba(179, 38, 30, .15); margin-bottom: .5rem; }
-.enq-fail .ef-ic .ic { width: 24px; height: 24px; }
-.enq-fail h3 { font-family: inherit; font-size: 1.15rem; margin: 0 0 .4rem; color: var(--maroon); }
-.enq-fail p { font-size: .92rem; color: var(--muted); margin: 0 0 1rem; line-height: 1.5; }
-.enq-fail .ef-actions { display: flex; flex-direction: column; align-items: center; gap: .55rem; }
-.enq-fail .ef-actions .btn { width: 100%; max-width: 280px; gap: .45rem; }
-.enq-fail .ef-actions .ic { width: 18px; height: 18px; }
-.enq-fail .ef-close { margin-top: .7rem; background: none; border: 0; color: var(--muted); font: inherit; font-size: .85rem;
-  text-decoration: underline; cursor: pointer; padding: .3rem .6rem; }
-.enq-fail .ef-num { display: inline-flex; align-items: center; gap: .1rem; font-size: 1.25rem; font-weight: 700; color: #128c4a;
-  background: #eafaf0; border: 1px solid #bfe9cf; border-radius: 999px; padding: .35rem 1rem; margin: -.2rem 0 1rem; letter-spacing: .02em; }
-.enq-fail .ef-num .ic { width: 20px; height: 20px; }
-.enq-fail[open] { position: fixed; inset: 0; margin: auto; height: fit-content; }
-.enq-fail .ef-actions .btn { width: 270px !important; max-width: 100% !important; }
 
 /* Justified paragraphs on every screen, phones included. Hyphenation (lang="en") splits long
    words at line ends, so the word gaps stay even instead of stretching. Short centred intro
@@ -1434,14 +1402,6 @@ h2 { font-size: clamp(1.45rem, 1.1rem + 1.5vw, 2.05rem) !important; letter-spaci
 }
 .section-head > p:not(.inline-list), .custom-section .section-head > p:not(.inline-list), .contact-info .lead { text-align-last: center; }
 
-/* Google reCAPTCHA "I'm not a robot" box, centred above Send Enquiry */
-.contact-form > .captcha-box { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: center; gap: .3rem; }
-.contact-form > .captcha-box[hidden] { display: none; }
-.captcha-slot { min-height: 78px; border-radius: 4px; transition: box-shadow .2s; }
-.captcha-msg { display: none; color: #b3261e; font-size: .8rem; text-align: center; }
-.captcha-box.need .captcha-msg { display: block; }
-.captcha-box.need .captcha-slot { box-shadow: 0 0 0 2px #fff, 0 0 0 4px #b3261e; }
-@media (max-width: 340px) { .captcha-slot { transform: scale(.88); transform-origin: center top; margin-bottom: -9px; } }
 
 /* Emerald green for "Send an Enquiry" (hero) and "Open Menu" */
 .hero-actions .btn-gold, #menu-open {
@@ -1450,23 +1410,7 @@ h2 { font-size: clamp(1.45rem, 1.1rem + 1.5vw, 2.05rem) !important; letter-spaci
 }
 .hero-actions .btn-gold:hover, #menu-open:hover { color: #fff !important; background-image: linear-gradient(180deg, #33ab8d 0%, #168468 50%, #0f6852 100%) !important; }
 
-/* Once a guest has sent 2 WhatsApp enquiries, WhatsApp links are removed everywhere */
-.wa-closed a[href^="https://wa.me"] { display: none !important; }
-@media (max-width: 760px) { .wa-closed .mobile-bar { grid-template-columns: repeat(2, 1fr) 1.2fr !important; } }
-
-/* Quiet hand-off once a guest has used their enquiries: Call Now + number to WhatsApp */
-.enq-guard-note.quiet { display: flex; flex-direction: column; align-items: center; gap: .6rem; padding: 1rem .9rem; font-size: .9rem;
-  background: #fbf6ee; border-color: var(--line); color: var(--ink); }
-.enq-guard-note.quiet .q-line { max-width: 34ch; line-height: 1.5; }
-.enq-guard-note.quiet .q-call { width: 220px; max-width: 100%; gap: .45rem; text-decoration: none; color: #fff; }
-.enq-guard-note.quiet .q-call .ic { width: 18px; height: 18px; }
-.enq-guard-note.quiet .q-num { display: inline-flex; align-items: center; font-size: 1.1rem; font-weight: 700; color: #128c4a;
-  background: #eafaf0; border: 1px solid #bfe9cf; border-radius: 999px; padding: .3rem .95rem; letter-spacing: .02em; }
-.enq-guard-note.quiet .q-num .ic { width: 18px; height: 18px; }
-.enq-guard-note.quiet .q-mail { color: var(--maroon); background: #fff; border-color: var(--line); font-size: 1rem; text-decoration: none; }
-.enq-guard-note.quiet .q-mail .ic { width: 18px; height: 18px; }
-
-/* Small "or email us from your own mail app" link under the send buttons */
+/* Small "or email us from your own mail app" link under Send on WhatsApp */
 .contact-form > .mail-alt { grid-column: 1 / -1; margin: -.15rem 0 0; text-align: center; font-size: .85rem; color: var(--muted); }
 .mail-alt a { display: inline-flex; align-items: center; gap: .1rem; color: var(--maroon); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 .mail-alt a .ic { width: 15px; height: 15px; margin-right: .3em; }
@@ -1489,9 +1433,6 @@ h2 { font-size: clamp(1.45rem, 1.1rem + 1.5vw, 2.05rem) !important; letter-spaci
 .egc-num { color: #128c4a; background: #eafaf0; border: 1px solid #bfe9cf; }
 .egc-mail { color: var(--maroon); background: #fff; border: 1px solid var(--line); text-decoration: none; }
 .egc-num .ic, .egc-mail .ic { width: 14px; height: 14px; margin-right: .3em; }
-.enq-guide.quiet .eg-steps { display: none !important; }
-.enq-guide.quiet .eg-head { background: linear-gradient(180deg, #a8312c 0%, #7b1c1c 55%, #5e1414 100%); }
-.enq-guide.quiet .eg-titles span { color: #f6dcd8; }
 .egc-call { display: inline-flex; align-items: center; gap: .1rem; font-size: .82rem; font-weight: 700; color: #fff; text-decoration: none;
   background: linear-gradient(180deg, #a8312c 0%, #7b1c1c 55%, #5e1414 100%); border-radius: 999px; padding: .3rem .85rem;
   box-shadow: 0 2px 0 #3d0b0b, 0 4px 10px rgba(60,20,20,.2); white-space: nowrap; }
@@ -1515,3 +1456,12 @@ h2 { font-size: clamp(1.45rem, 1.1rem + 1.5vw, 2.05rem) !important; letter-spaci
   .egc-call { flex-direction: column; white-space: nowrap; padding: .35rem 1.1rem; line-height: 1.25; }
   .egc-call span { margin: 0; font-size: .8rem; }
 }
+
+/* Go simple: Send on WhatsApp is the one main button, emerald green, centred */
+.contact-form > #wa-send { grid-column: 1 / -1 !important; justify-self: center !important; width: 280px !important; max-width: 100% !important;
+  margin-top: .3rem; gap: .45rem; font-size: .95rem !important; padding: .75rem 1rem !important; min-height: 46px;
+  --btn-edge: #0a4a3c; background-color: #0f6b56 !important; border-color: #0f6b56 !important; color: #fff !important; text-shadow: 0 1px 0 rgba(0,0,0,.25);
+  background-image: linear-gradient(180deg, #2a9b7f 0%, #13785f 50%, #0d5e4a 100%) !important; }
+.contact-form > #wa-send:hover { color: #fff !important; background-image: linear-gradient(180deg, #33ab8d 0%, #168468 50%, #0f6852 100%) !important; }
+.contact-form > #wa-send .ic { width: 1.15em !important; height: 1.15em !important; margin-right: .2em; }
+@media (max-width: 760px) { .contact-form > #wa-send { width: 250px !important; font-size: .9rem !important; padding: .65rem .8rem !important; } }
