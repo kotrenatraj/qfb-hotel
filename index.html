@@ -21,7 +21,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="preload" as="image" href="images/hero-mobile.jpg" media="(max-width: 760px)">
   <link rel="preload" as="image" href="images/hero.jpg" media="(min-width: 761px)">
-  <link rel="stylesheet" href="styles.css?v=202612091415">
+  <link rel="stylesheet" href="styles.css?v=202612091425">
 </head>
 <body>
 
@@ -141,7 +141,7 @@
           <div class="extra-slot" data-slot="room"></div>
           <ul class="room-tags" data-slot="room_tags"><li data-edit="room_tag1">~320 sq ft</li><li data-edit="room_tag2">Well ventilated</li><li data-edit="room_tag3">Attached bath</li><li data-edit="room_tag4">Wardrobe</li><li data-edit="room_tag5">Work desk</li><li data-edit="room_tag6">Kettle</li></ul>
           <span id="tariffs" class="anchor"></span>
-          <span class="rf-label">Occupancy &amp; tariff</span>
+          <span class="rf-label tariff-badge"><span class="tb-ic" aria-hidden="true">₹</span>Occupancy &amp; Tariff</span>
           <div class="tariff-grid" aria-label="Occupancy tariffs">
             <div class="tariff-card" data-occ="single">
               <span class="tc-name">Single <span class="tc-long">Occupancy Tariff</span></span>
@@ -179,7 +179,7 @@
         </div>
         <label>Your Email<input type="email" name="email" required autocomplete="email" inputmode="email"></label>
         <div class="form-occ rf-body">
-          <span class="rf-label">Choose occupancy &amp; tariff</span>
+          <span class="rf-label tariff-badge"><span class="tb-ic" aria-hidden="true">₹</span>Choose Occupancy &amp; Tariff</span>
           <input type="hidden" name="occupancy" value="Single occupancy">
           <div class="tariff-grid form-occ-grid" role="radiogroup" aria-label="Occupancy">
             <div class="tariff-card selected" role="radio" tabindex="0" aria-checked="true" data-form-occ="single"><span class="tc-name">Single <span class="tc-long">Occupancy Tariff</span></span><span class="tc-price"></span><span class="tc-gst"></span><span class="tc-per">per night</span></div>
