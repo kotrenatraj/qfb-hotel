@@ -458,7 +458,7 @@ function refreshToolbar() {
 }
 
 function addDeleteBadges() {
-  $$('#gallery-grid button[data-full], #food-grid button[data-full], .rf-media button[data-full]').forEach(b => {
+  $$('#gallery-grid button[data-full], #food-grid button[data-full], #room-grid button[data-full], .rf-media button[data-full]').forEach(b => {
     // Owner-added photos in Gallery / Kitchen can be moved between the two
     if (b.dataset.gid && b.closest('#gallery-grid, #food-grid') && !$('.g-move', b)) {
       const m = document.createElement('span');
@@ -605,7 +605,7 @@ async function addGalleryPhotos(album) {
     const [full, thumb] = await Promise.all([makeFull(f), makeThumb(f)]);
     const tmp = 't' + Date.now() + Math.random().toString(36).slice(2, 6);
     pending.adds.push({ tmp, full, thumb, album, alt });
-    grid.insertBefore(galleryButton(full, thumb, alt, { tmp }), $(':scope > .room-add', grid));
+    grid.appendChild(galleryButton(full, thumb, alt, { tmp }));
   }
   if (!editing) setEditing(true); else addDeleteBadges();
   updateFoodPhotos();
@@ -614,7 +614,7 @@ async function addGalleryPhotos(album) {
   toast(food ? 'Food photos added. Press Save to publish.' : room ? 'Room photos added. Press Save to publish.' : 'Photos added to the gallery. Press Save to publish.');
 }
 function albumGrid(album) {
-  return (album === 'food' && $('#food-grid')) || (album === 'room' && $('.rf-media')) || $('#gallery-grid');
+  return (album === 'food' && $('#food-grid')) || (album === 'room' && $('#room-grid')) || $('#gallery-grid');
 }
 
 // Toolbar "+ Photos": ask where the photos should go
@@ -627,16 +627,20 @@ function choosePhotoPlace() {
   ]);
 }
 
-// "+ Add room photos" below the room photos while editing
+// Room photos gallery above Standard Room: hidden from visitors while empty; "+ Add room photos" while editing
 function updateRoomAdd() {
-  $$('.room-add').forEach(b => b.remove());
-  const media = $('.rf-media');
-  if (!editing || !media) return;
+  const box = $('#room-photos');
+  if (!box) return;
+  const has = !!$('#room-grid button[data-full]');
+  box.hidden = !editing && !has;
+  box.classList.toggle('is-empty-rooms', !has);
+  $$('.room-add', box).forEach(b => b.remove());
+  if (!editing) return;
   const b = document.createElement('button');
   b.type = 'button'; b.className = 'food-add room-add';
-  b.textContent = '+ Add room photos';
+  b.textContent = has ? '+ Add more room photos' : '+ Add room photos';
   b.onclick = e => { e.preventDefault(); e.stopPropagation(); addGalleryPhotos('room'); };
-  media.appendChild(b);
+  box.appendChild(b);
 }
 
 // Food photos block: hidden from visitors until it has photos; always shown while editing.
@@ -647,6 +651,7 @@ function updateFoodPhotos() {
   box.hidden = false;
   box.classList.toggle('is-empty-food', !has);
   $$('.food-add', box).forEach(b => b.remove());
+  updateRoomAdd();
   if (!editing) return;
   const b = document.createElement('button');
   b.type = 'button'; b.className = 'food-add';
