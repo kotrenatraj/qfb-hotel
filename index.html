@@ -21,7 +21,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="preload" as="image" href="images/hero-mobile.jpg" media="(max-width: 760px)">
   <link rel="preload" as="image" href="images/hero.jpg" media="(min-width: 761px)">
-  <link rel="stylesheet" href="styles.css?v=202612091400">
+  <link rel="stylesheet" href="styles.css?v=202612091415">
 </head>
 <body>
 
@@ -211,7 +211,7 @@
           <legend>Guest details <small>(if enquiring for someone else)</small></legend>
           <div id="guest-rows"></div>
         </fieldset>
-        <label>Message<textarea name="message" rows="3" placeholder="Any special requests..."></textarea></label>
+        <label>Message<textarea name="message" id="enq-message" rows="3" maxlength="250" placeholder="Any special requests (up to 250 characters)"></textarea><small class="char-count" id="msg-count" aria-live="polite">0 / 250</small></label>
         <button type="submit" class="btn btn-block" id="email-send">Send Enquiry</button>
         <button type="button" class="btn btn-wa btn-block" id="wa-send"><svg class="ic"><use href="#i-wa"/></svg>Send on WhatsApp</button>
         <p class="form-status" id="form-status" role="status" aria-live="polite"></p>
@@ -232,7 +232,7 @@
       </div>
       <p class="menu-note">Prices include GST. Packing ₹20 extra. Delivery ₹50 within 5 to 6 km.</p>
       <div class="menu-actions">
-        <a class="btn btn-gold btn-small" id="menu-open" href="menu/QFB-Menu.pdf" target="_blank" rel="noopener">Open Menu (PDF)</a>
+        <a class="btn btn-gold btn-small" id="menu-open" href="menu/QFB-Menu.pdf" target="_blank" rel="noopener">Open Menu</a>
         <a class="btn btn-outline-dark btn-small" id="menu-download" href="menu/QFB-Menu.pdf" download="QFB-Hotel-Menu.pdf">Download</a>
         <a class="btn btn-outline-dark btn-small" href="tel:+918310516238"><svg class="ic"><use href="#i-phone"/></svg>Call to Order</a>
       </div>
@@ -325,7 +325,7 @@
     <button class="lb-next" aria-label="Next photo">&#8250;</button>
   </div>
 
-  <script src="script.js?v=202612100100"></script>
+  <script src="script.js?v=202612091415"></script>
   <script type="module" src="owner.js?v=202612100100"></script>
 </body>
 </html>
