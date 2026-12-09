@@ -131,7 +131,7 @@ const EMAILJS = { serviceId: 'service_un8g72h', templateId: 'template_ujew50k', 
 // enquiry on its own servers (template Settings > Enable reCAPTCHA V2 verification + Secret Key),
 // so emails without a ticked box are refused even if someone changes this page's code.
 // While it is empty, no box is shown and enquiries are sent as before.
-const RECAPTCHA_SITE_KEY = '';
+const RECAPTCHA_SITE_KEY = '6LfuqkMuAAAAAJSaGiSJHGP0hGI9KzkpQbHl_C0K';
 let captchaId = null;
 const captchaOn = () => !!RECAPTCHA_SITE_KEY;
 function captchaRender() {
