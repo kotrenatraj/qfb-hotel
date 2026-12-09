@@ -890,9 +890,16 @@ body.owner-editing #menu-pages button { outline: 3px dashed var(--gold); outline
 .food-grid button { border-radius: 8px; flex: 0 0 150px; }
 .food-add { display: inline-flex; margin: 1rem auto 0; padding: .55rem 1.1rem; border: 1.5px dashed var(--gold); background: rgba(201,164,106,.1); color: var(--gold-dark); border-radius: 999px; font: inherit; font-size: .85rem; font-weight: 600; cursor: pointer; }
 .food-add:hover { background: var(--gold); color: #2a1a0c; border-style: solid; }
-body.owner-editing .food-photos.is-empty-food .food-grid::before { content: "No food photos yet. Add some and press Save, and they will appear here for customers."; flex: 1 1 100%; padding: 1.4rem 1rem; border: 2px dashed var(--line); border-radius: 10px; color: var(--muted); font-size: .85rem; }
+.food-photos.is-empty-food .food-grid::before { content: "Food photos coming soon."; flex: 1 1 100%; padding: 1.4rem 1rem; border: 2px dashed var(--line); border-radius: 10px; color: var(--muted); font-size: .85rem; }
 @media (max-width: 760px) {
   .food-photos { margin-top: 1.8rem; }
   .food-grid { gap: 4px; }
   .food-grid button { flex-basis: calc((100% - 8px) / 3); }
 }
+body.owner-editing .food-photos.is-empty-food .food-grid::before { content: "No food photos yet. Tap \"+ Add food photos\" below, then Save."; }
+.food-photos.is-empty-food > p { display: none; }
+.room-add { grid-column: 1 / -1; justify-self: center; margin: .3rem auto; max-height: none !important; }
+.g-move { position: absolute; left: 3px; bottom: 3px; padding: 2px 7px; border-radius: 999px; background: rgba(42,26,12,.85); color: #fff; font-size: .68rem; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.g-move:hover { background: var(--gold); color: #2a1a0c; }
+.rf-media button { position: relative; }
+.rf-media .room-add { border: 1.5px dashed var(--gold); border-radius: 999px; background: rgba(201,164,106,.1); padding: .55rem 1.1rem; cursor: pointer; }
