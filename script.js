@@ -123,6 +123,9 @@ form.elements.checkin.min = today;
 // Paste the Web3Forms access key for qfbhotel@gmail.com here (get one free at https://web3forms.com).
 // While it is empty, "Send Enquiry" sends the details on WhatsApp instead, so no enquiry is lost.
 const WEB3FORMS_KEY = 'dc3e5f78-1977-4621-87a2-dc470ba55bfb';
+// EmailJS sends the enquiry email through the hotel's own Gmail (https://www.emailjs.com).
+// Fill in the three values from the EmailJS dashboard; while they are empty, Web3Forms is used.
+const EMAILJS = { serviceId: '', templateId: '', publicKey: '' };
 
 const statusEl = document.getElementById('form-status');
 const setStatus = (msg, cls) => { statusEl.textContent = msg; statusEl.className = 'form-status ' + (cls || ''); };
@@ -162,29 +165,52 @@ form.addEventListener('submit', async e => {
   const btn = document.getElementById('email-send');
   btn.disabled = true; btn.textContent = 'Sending...'; setStatus('');
   const f = new FormData(form);
+  if (f.get('botcheck')) { setStatus('Thank you! Your enquiry has been sent. We will call you shortly.', 'ok'); btn.disabled = false; btn.textContent = 'Send Enquiry'; return; }
+  const guests = [1, 2, 3].map(i => (f.get(`guest${i}_name`) || f.get(`guest${i}_mobile`)) ? `${f.get(`guest${i}_name`) || '-'} (${f.get(`guest${i}_mobile`) || '-'})` : '').filter(Boolean).join(', ');
+  const record = {
+    name: f.get('name'), phone: f.get('phone'), email: f.get('email'),
+    checkin: f.get('checkin'), checkout: f.get('checkout'), nights: f.get('checkin') ? String(nights) : '',
+    occupancy: f.get('occupancy'), estimate: f.get('estimate'), guests, message: f.get('message'), site: location.host
+  };
+  // 1) Save a copy for the owner (shown under "Enquiries" after sign-in)
+  const saved = (window.qfbSaveEnquiry ? window.qfbSaveEnquiry(record) : Promise.reject(new Error('not ready')))
+    .then(() => true, err => { console.warn('Enquiry not saved', err); return false; });
+  // 2) Email it: EmailJS (hotel Gmail) when set up, otherwise Web3Forms
+  const emailed = (EMAILJS.serviceId && EMAILJS.templateId && EMAILJS.publicKey
+    ? fetch('https://api.emailjs.com/api/v1.0/email/send', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ service_id: EMAILJS.serviceId, template_id: EMAILJS.templateId, user_id: EMAILJS.publicKey,
+          template_params: { ...record, enquiry_text: enquiryText() } })
+      }).then(r => r.ok)
+    : sendWeb3Forms(f)
+  ).catch(err => { console.warn('Enquiry email failed', err); return false; });
+  const [okSaved, okEmailed] = await Promise.all([saved, emailed]);
+  if (okSaved || okEmailed) {
+    form.reset();
+    setFormOcc('single');
+    setStatus('Thank you! Your enquiry has been sent. We will call you shortly.', 'ok');
+  } else {
+    setStatus('Email could not be sent just now, so we opened WhatsApp with your enquiry instead.', 'err');
+    sendWhatsApp();
+  }
+  btn.disabled = false; btn.textContent = 'Send Enquiry';
+});
+
+async function sendWeb3Forms(f) {
   // First line of the email body (Web3Forms' own intro line can only be changed on a paid plan)
   const payload = { booking_enquiry: 'A new booking enquiry has been submitted on the QFB Hotel website.', ...Object.fromEntries(f.entries()) };
   payload.access_key = WEB3FORMS_KEY;
   payload.subject = 'New booking enquiry - QFB Hotel website';
   payload.from_name = 'QFB Hotel Website';
-  try {
-    const res = await fetch('https://api.web3forms.com/submit', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-      body: JSON.stringify(payload)
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok || !data.success) throw new Error(data.message || 'failed');
-    form.reset();
-    setFormOcc('single');
-    setStatus('Thank you! Your enquiry has been sent. We will call you shortly.', 'ok');
-  } catch (err) {
-    setStatus('Email could not be sent just now, so we opened WhatsApp with your enquiry instead.', 'err');
-    sendWhatsApp();
-  } finally {
-    btn.disabled = false; btn.textContent = 'Send Enquiry';
-  }
-});
+  const res = await fetch('https://api.web3forms.com/submit', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+    body: JSON.stringify(payload)
+  });
+  const data = await res.json().catch(() => ({}));
+  return !!(res.ok && data.success);
+}
 
 
 // =====================================================================
