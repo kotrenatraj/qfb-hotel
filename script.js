@@ -621,3 +621,36 @@ function enqGuardRecord(sig, channel) {
 form.addEventListener('input', () => { const n = document.getElementById('enq-guard-note'); if (n && !n.classList.contains('limit')) enqGuardNote(''); enqGuardApply(); });
 form.addEventListener('change', () => enqGuardApply());
 enqGuardApply();
+
+// ---------- Mobile number: slim picker face, grouped digits, live preview ----------
+(() => {
+  const face = document.getElementById('cc-face');
+  const preview = document.getElementById('phone-preview');
+  if (!face || !ccSel || !phoneIn) return;
+  // Opened list shows the country name too; the closed picker shows only flag + code
+  [...ccSel.options].forEach((o, i) => { o.textContent = `${flag(PHONE_CC[i].iso)} +${PHONE_CC[i].cc}  ${PHONE_CC[i].name}`; });
+  const syncFace = () => { const c = curCC(); face.textContent = `${flag(c.iso)} +${c.cc}`; };
+  // Group digits while typing: India 5+5, others in 3/4 blocks
+  const group = d => {
+    const c = curCC();
+    if (c.iso === 'IN') return d.length > 5 ? d.slice(0, 5) + ' ' + d.slice(5) : d;
+    if (c.len[0] === 8) return d.replace(/^(\d{4})(?=\d)/, '$1 ');
+    return d.replace(/^(\d{3})(\d{1,3})?(\d*)$/, (m, a, b2, r) => [a, b2, r].filter(Boolean).join(' '));
+  };
+  const fmt = () => {
+    const atEnd = phoneIn.selectionStart === phoneIn.value.length;
+    const raw = phoneIn.value.replace(/\D/g, '');
+    const want = group(raw);
+    if (atEnd && want !== phoneIn.value) phoneIn.value = want;
+  };
+  const showPreview = () => {
+    const ok = phoneIn.value && phoneIn.checkValidity();
+    preview.innerHTML = ok ? `We'll call you on <b>${fullPhone()}</b>` : '';
+    preview.hidden = !ok;
+  };
+  phoneIn.addEventListener('input', () => { fmt(); showPreview(); });
+  phoneIn.addEventListener('blur', showPreview);
+  ccSel.addEventListener('change', () => { syncFace(); fmt(); showPreview(); });
+  form.addEventListener('reset', () => setTimeout(() => { syncFace(); showPreview(); }, 0));
+  syncFace(); showPreview();
+})();
