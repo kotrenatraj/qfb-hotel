@@ -1449,3 +1449,7 @@ h2 { font-size: clamp(1.45rem, 1.1rem + 1.5vw, 2.05rem) !important; letter-spaci
   background-image: linear-gradient(180deg, #2a9b7f 0%, #13785f 50%, #0d5e4a 100%) !important;
 }
 .hero-actions .btn-gold:hover, #menu-open:hover { color: #fff !important; background-image: linear-gradient(180deg, #33ab8d 0%, #168468 50%, #0f6852 100%) !important; }
+
+/* Once a guest has sent 2 WhatsApp enquiries, WhatsApp links are removed everywhere */
+.wa-closed a[href^="https://wa.me"] { display: none !important; }
+@media (max-width: 760px) { .wa-closed .mobile-bar { grid-template-columns: repeat(2, 1fr) 1.2fr !important; } }
