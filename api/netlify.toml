@@ -1,0 +1,5 @@
+# QFB Hotel enquiry API (Netlify). Only the server function lives here;
+# the website itself stays on GitHub Pages at https://qfbhotel.com.
+[build]
+  publish = "public"
+  functions = "netlify/functions"

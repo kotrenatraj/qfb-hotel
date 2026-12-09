@@ -130,9 +130,77 @@ const WEB3FORMS_KEY = 'dc3e5f78-1977-4621-87a2-dc470ba55bfb';
 // EmailJS sends the enquiry email through the hotel's own Gmail (https://www.emailjs.com).
 // Fill in the three values from the EmailJS dashboard; while they are empty, Web3Forms is used.
 const EMAILJS = { serviceId: 'service_un8g72h', templateId: 'template_ujew50k', publicKey: 'PsjSd9nXZzN6UcGOT' };
+// Server check: when both values are filled in, every enquiry email goes through the hotel's own
+// server (Netlify), which checks for bots (Cloudflare Turnstile, invisible), repeats and limits before
+// sending. The browser then never emails directly, so changing this page's code cannot get round it.
+// While either value is empty, the browser-only sending above is used.
+const ENQUIRY_SERVER = { url: '', turnstileSiteKey: '' };
+const serverMode = () => !!(ENQUIRY_SERVER.url && ENQUIRY_SERVER.turnstileSiteKey);
+
+// Invisible Turnstile check, loaded only once the guest starts filling the form
+let tsLoading = null, tsWidget = null, tsPending = null;
+function tsLoad() {
+  if (!tsLoading) tsLoading = new Promise((res, rej) => {
+    const s = document.createElement('script');
+    s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+    s.async = true; s.onload = res; s.onerror = () => { tsLoading = null; rej(new Error('turnstile load')); };
+    document.head.appendChild(s);
+  });
+  return tsLoading;
+}
+async function tsToken() {
+  await tsLoad();
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => { tsPending = null; reject(new Error('turnstile timeout')); }, 25000);
+    tsPending = { resolve: t => { clearTimeout(timer); tsPending = null; resolve(t); },
+                  reject: err => { clearTimeout(timer); tsPending = null; reject(err); } };
+    const ts = window.turnstile;
+    if (tsWidget === null) {
+      tsWidget = ts.render('#ts-box', {
+        sitekey: ENQUIRY_SERVER.turnstileSiteKey, execution: 'execute', appearance: 'interaction-only', action: 'enquiry',
+        callback: t => tsPending && tsPending.resolve(t),
+        'error-callback': () => { tsPending && tsPending.reject(new Error('turnstile error')); return true; },
+        'expired-callback': () => ts.reset(tsWidget)
+      });
+    } else ts.reset(tsWidget);
+    ts.execute(tsWidget);
+  });
+}
+if (serverMode()) ['focusin', 'pointerdown'].forEach(ev => form.addEventListener(ev, () => tsLoad().catch(() => {}), { once: true, passive: true }));
+
+// Sends the checked enquiry to the server. Returns { ok, code, message }.
+async function sendViaServer(record) {
+  let token = '';
+  try { token = await tsToken(); } catch (err) { console.warn('Bot check failed', err); return { ok: false, code: 'bot' }; }
+  const f = enqData();
+  const data = { ...record };
+  [1, 2, 3].forEach(i => { data[`guest${i}_name`] = f.get(`guest${i}_name`) || ''; data[`guest${i}_mobile`] = f.get(`guest${i}_mobile`) || ''; });
+  try {
+    const r = await fetch(ENQUIRY_SERVER.url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token, data }) });
+    const b = await r.json().catch(() => ({}));
+    return { ok: !!(r.ok && b.ok), code: b.code || (r.ok ? '' : 'error'), message: b.message || '' };
+  } catch (err) { console.warn('Enquiry server unreachable', err); return { ok: false, code: 'error' }; }
+}
 
 const statusEl = document.getElementById('form-status');
 const setStatus = (msg, cls) => { statusEl.textContent = msg; statusEl.className = 'form-status ' + (cls || ''); };
+// Pop-up shown whenever the email could not go out, so a guest never thinks it was sent
+function showEmailDown() {
+  setStatus('Email could not be sent just now. Please call +91 83105 16238, or WhatsApp that number from your own phone.', 'err');
+  const d = document.getElementById('enq-fail');
+  if (d && d.showModal && !d.open) d.showModal();
+}
+(() => {
+  const d = document.getElementById('enq-fail');
+  if (!d) return;
+  document.getElementById('ef-close').addEventListener('click', () => d.close());
+  d.addEventListener('click', e => { if (e.target === d) d.close(); });
+  const copy = document.getElementById('ef-copy');
+  copy.addEventListener('click', () => {
+    const ok = () => { copy.textContent = 'Number copied'; setTimeout(() => { copy.textContent = 'Copy number'; }, 2500); };
+    if (navigator.clipboard) navigator.clipboard.writeText('+918310516238').then(ok, ok); else ok();
+  });
+})();
 
 const enquiryText = () => {
   const f = enqData();
@@ -172,7 +240,7 @@ form.addEventListener('submit', async e => {
   if (guard === 'bot') { setStatus('Thank you! Your enquiry has been sent. We will call you shortly.', 'ok'); return; }
   if (guard !== 'ok') return;
   const sendSig = enqSignature();
-  if (!WEB3FORMS_KEY) {
+  if (!WEB3FORMS_KEY && !serverMode()) {
     sendWhatsApp();
     setStatus('Opening WhatsApp with your enquiry. Just press send there.', 'ok');
     return;
@@ -187,6 +255,36 @@ form.addEventListener('submit', async e => {
     checkin: f.get('checkin'), checkout: f.get('checkout'), nights: f.get('checkin') ? String(nights) : '',
     occupancy: f.get('occupancy'), estimate: f.get('estimate'), guests, message: f.get('message'), site: location.host
   };
+  if (serverMode()) {
+    // The server checks and emails; the owner's copy is saved only once it agrees
+    const res = await sendViaServer(record);
+    const done = () => { btn.disabled = false; btn.textContent = 'Send Enquiry'; enqGuardApply(); };
+    if (res.ok) {
+      if (window.qfbSaveEnquiry) window.qfbSaveEnquiry(record).catch(err => console.warn('Enquiry not saved', err));
+      enqGuardRecord(sendSig);
+      form.reset();
+      setFormOcc('single');
+      setStatus('Thank you! Your enquiry has been sent. We will call you shortly.', 'ok');
+      return done();
+    }
+    if (res.code === 'limit') {
+      // Server says this guest has used their 2 emails: switch this browser to WhatsApp only
+      const pk = enqPhoneKey(), sent = enqSent().filter(x => !(x.c !== 'w' && x.s === ''));
+      for (let i = 0; i < ENQ_GUARD.max; i++) sent.push({ t: 0, s: '', p: pk, c: 'e' });
+      try { localStorage.setItem(ENQ_GUARD.key, JSON.stringify(sent.slice(-20))); } catch (err) {}
+      done();
+      if (!enqLimitReached('e', pk)) enqGuardNote(res.message || 'You have already sent us <b>2 enquiries</b>. Please tap <b>Send on WhatsApp</b>, or call <a href="tel:+918310516238">+91 83105 16238</a>.', 'limit');
+      return;
+    }
+    if (res.code === 'dup') { done(); return enqGuardNote('We have already received <b>this same enquiry</b>. Change your dates or details to send a new one.', 'dup'); }
+    if (res.code === 'wait') { done(); return enqGuardNote('Thanks, your last enquiry is with us. Please wait <b>2 min</b> before sending another.', 'wait'); }
+    if (res.code === 'invalid') { done(); return setStatus(res.message || 'Some details look incomplete. Please check your name, mobile number and email.', 'err'); }
+    // Bot check failed, email service limit reached, server busy or unreachable:
+    // keep the owner's copy and tell the guest plainly to call or use WhatsApp
+    if (res.code !== 'bot' && window.qfbSaveEnquiry) window.qfbSaveEnquiry(record).catch(() => {});
+    done();
+    return showEmailDown();
+  }
   // 1) Save a copy for the owner (shown under "Enquiries" after sign-in)
   const saved = (window.qfbSaveEnquiry ? window.qfbSaveEnquiry(record) : Promise.reject(new Error('not ready')))
     .then(() => true, err => { console.warn('Enquiry not saved', err); return false; });
@@ -201,6 +299,12 @@ form.addEventListener('submit', async e => {
     : sendWeb3Forms(f)
   ).catch(err => { console.warn('Enquiry email failed', err); return false; });
   const [okSaved, okEmailed] = await Promise.all([saved, emailed]);
+  if (!okEmailed) {
+    // e.g. the email service's monthly limit is used up: never show "sent" when no email went out
+    btn.disabled = false; btn.textContent = 'Send Enquiry';
+    enqGuardApply();
+    return showEmailDown();
+  }
   if (okSaved || okEmailed) {
     enqGuardRecord(sendSig);
     form.reset();
