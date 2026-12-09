@@ -367,3 +367,19 @@ window.qfbUpdateTariffs = () => { updateRoomPrices(); updateStay(); };
   if (window.ResizeObserver) new ResizeObserver(sync).observe(room); else window.addEventListener('resize', sync);
   sync();
 })();
+
+// Enquiry message: live character counter (box is limited to 250 characters)
+(() => {
+  const ta = document.getElementById('enq-message');
+  const out = document.getElementById('msg-count');
+  if (!ta || !out) return;
+  const max = ta.maxLength > 0 ? ta.maxLength : 250;
+  const upd = () => {
+    const n = ta.value.length;
+    out.textContent = `${n} / ${max}`;
+    out.classList.toggle('near', n >= max - 20);
+  };
+  ta.addEventListener('input', upd);
+  ta.form && ta.form.addEventListener('reset', () => setTimeout(upd, 0));
+  upd();
+})();

@@ -1093,3 +1093,45 @@ h2 { font-size: clamp(1.45rem, 1.1rem + 1.5vw, 2.05rem) !important; letter-spaci
   .hero-actions .btn { font-size: .8rem !important; padding: 0 .9rem !important; }
   .mobile-bar a { font-size: .64rem !important; }
 }
+
+/* =========================================================
+   Round 5: message box, menu buttons, finer details
+   ========================================================= */
+/* Message box: fixed 3-line height, no dragging, grey counter */
+.contact-form textarea#enq-message { height: 5.4em !important; min-height: 0 !important; max-height: 5.4em; resize: none; overflow-y: auto; line-height: 1.45; }
+.contact-form label:has(#enq-message) { position: relative; }
+.char-count { justify-self: end; font-size: .7rem; font-weight: 500; letter-spacing: 0; text-transform: none; color: #a89c96; margin-top: -.1rem; font-variant-numeric: tabular-nums; }
+.char-count.near { color: #b3261e; }
+
+/* Menu: three compact buttons in one row */
+.menu-actions { flex-wrap: nowrap !important; justify-content: center; }
+@media (max-width: 760px) {
+  .menu-actions { gap: .4rem !important; }
+  .menu-actions .btn { height: 34px; min-height: 34px; padding: 0 .75rem !important; font-size: .76rem !important; }
+  .menu-actions .btn .ic { margin-right: .25em; }
+}
+@media (max-width: 350px) {
+  .menu-actions .btn { padding: 0 .55rem !important; font-size: .72rem !important; }
+}
+
+/* Phones: left-aligned paragraphs read better than justified (no big word gaps) */
+@media (max-width: 760px) {
+  .about-text p, .rf-body > p, .extra-p, .custom-section .section-head > p:not(.inline-list), .contact-info .lead { text-align: left !important; hyphens: manual; -webkit-hyphens: manual; }
+  /* Date box wide enough to show the full date */
+  .date-wrap input { width: 140px !important; }
+  /* Footer links: tidy, evenly wrapped */
+  .footer-links { display: flex; flex-wrap: wrap; justify-content: center; gap: .1rem .9rem !important; max-width: 300px; margin-inline: auto; }
+  .footer-links a { padding: .3rem 0; font-size: .8rem; }
+  .footer-inner { gap: .7rem; }
+  /* Hero a little shorter so the facts card shows sooner */
+  .hero { min-height: 56svh !important; }
+}
+
+/* Desktop: less empty space between sections */
+@media (min-width: 961px) {
+  .enquiry-sec { padding-bottom: 1.5rem !important; }
+  .menu-note { margin-top: 1rem; }
+}
+
+/* Softer, consistent field placeholders */
+.contact-form ::placeholder { color: #b3a8a2; opacity: 1; }
