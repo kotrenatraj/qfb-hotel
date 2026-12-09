@@ -125,7 +125,7 @@ form.elements.checkin.min = today;
 const WEB3FORMS_KEY = 'dc3e5f78-1977-4621-87a2-dc470ba55bfb';
 // EmailJS sends the enquiry email through the hotel's own Gmail (https://www.emailjs.com).
 // Fill in the three values from the EmailJS dashboard; while they are empty, Web3Forms is used.
-const EMAILJS = { serviceId: '', templateId: '', publicKey: '' };
+const EMAILJS = { serviceId: 'service_un8g72h', templateId: 'template_ujew50k', publicKey: 'PsjSd9nXZzN6UcGOT' };
 
 const statusEl = document.getElementById('form-status');
 const setStatus = (msg, cls) => { statusEl.textContent = msg; statusEl.className = 'form-status ' + (cls || ''); };
