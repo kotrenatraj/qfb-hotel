@@ -102,6 +102,12 @@ form.elements.occupancy.addEventListener('change', renderGuests);
 // Occupancy buttons in the enquiry form (replace the old drop-down)
 function setFormOcc(o) {
   form.elements.occupancy.value = { single: 'Single occupancy', double: 'Double occupancy', triple: 'Triple occupancy' }[o];
+  // keep the Standard Room buttons showing the same choice
+  document.querySelectorAll('.tariff-card[data-occ]').forEach(c => {
+    const on = c.dataset.occ === o;
+    c.classList.toggle('selected', on);
+    c.setAttribute('aria-checked', on);
+  });
   form.querySelectorAll('.tariff-card[data-form-occ]').forEach(c => {
     const on = c.dataset.formOcc === o;
     c.classList.toggle('selected', on);
@@ -118,11 +124,6 @@ renderGuests();
 // Check-out can't be before check-in
 const today = new Date().toISOString().split('T')[0];
 form.elements.checkin.min = today;
-form.elements.checkout.min = today;
-form.elements.checkin.addEventListener('change', () => {
-  form.elements.checkout.min = form.elements.checkin.value || today;
-  if (form.elements.checkout.value && form.elements.checkout.value < form.elements.checkin.value) form.elements.checkout.value = '';
-});
 
 // ---------- Enquiry form ----------
 // Paste the Web3Forms access key for qfbhotel@gmail.com here (get one free at https://web3forms.com).
@@ -238,15 +239,10 @@ function inWords(amount) {
 let selectedOcc = 'single';
 let nights = 1;
 
+// Standard Room buttons: choosing one also chooses it in Send an Enquiry
 function selectOcc(o) {
   selectedOcc = o;
-  document.querySelectorAll('.tariff-card[data-occ]').forEach(c => {
-    const on = c.dataset.occ === o;
-    c.classList.toggle('selected', on);
-    c.setAttribute('aria-checked', on);
-  });
-  updateRoomPrices();
-  updateStay();
+  setFormOcc(o);
 }
 
 function updateRoomPrices() {
@@ -283,19 +279,13 @@ document.querySelectorAll('.tariff-card[data-occ]').forEach(card => {
   });
 });
 document.querySelectorAll('.n-btn').forEach(b => b.addEventListener('click', () => {
-  nights = Math.min(90, Math.max(1, nights + Number(b.dataset.n)));
-  document.getElementById('nights').textContent = nights;
-  document.getElementById('nights-label').textContent = nights === 1 ? 'night' : 'nights';
+  setNights(nights + Number(b.dataset.n));
   updateStay();
 }));
 
 // ---------- Live tariff + total inside the enquiry form ----------
 const isoDate = x => { const z = new Date(x.getTime() - x.getTimezoneOffset() * 60000); return z.toISOString().split('T')[0]; };
-function formNights() {
-  const a = form.elements.checkin.value, b = form.elements.checkout.value;
-  if (!a || !b) return 0;
-  return Math.max(0, Math.round((new Date(b) - new Date(a)) / 86400000));
-}
+function formNights() { return form.elements.checkin.value ? nights : 0; }
 function updateEstimate() {
   const box = document.getElementById('form-estimate');
   const field = document.getElementById('estimate-field');
@@ -308,109 +298,46 @@ function updateEstimate() {
   let text = `${OCC_NAME[o]}: ${inr(r.rate)} + ${r.gst}% GST per night`;
   if (n > 0) {
     const base = r.rate * n, gst = Math.round(base * r.gst) / 100, grand = base + gst;
+    const ci = form.elements.checkin.value, co = addDays(ci, n);
+    html += `<div class="fe-row"><span>Stay</span><strong>${niceDate(ci)} → ${niceDate(co)}</strong></div>`;
     html += `<div class="fe-row"><span>${n} ${n === 1 ? 'night' : 'nights'} (without GST)</span><strong>${inr(base, base % 1 !== 0)}</strong></div>`;
     html += `<div class="fe-row"><span>GST (${r.gst}%)</span><strong>${inr(gst, gst % 1 !== 0)}</strong></div>`;
     html += `<div class="fe-row fe-total"><span>Total (with GST)</span><strong>${inr(grand, grand % 1 !== 0)}</strong></div>`;
     html += `<p class="fe-words">${inWords(grand)}</p>`;
     text += ` | ${n} night(s): ${inr(base, base % 1 !== 0)} without GST, ${inr(grand, grand % 1 !== 0)} with GST (${inWords(grand)})`;
   } else {
-    html += `<p class="fe-hint">Choose check-in and check-out dates to see your total.</p>`;
+    html += `<p class="fe-hint">Choose your check-in date to see the check-out date and total.</p>`;
   }
   box.innerHTML = html;
   box.hidden = false;
   field.value = text;
 }
-['occupancy', 'checkin', 'checkout'].forEach(n => form.elements[n].addEventListener('change', updateEstimate));
-form.elements.checkin.addEventListener('change', () => {
-  // keep the same number of nights when check-in moves
-  if (form.elements.checkin.value && !form.elements.checkout.value) {
-    const d = new Date(form.elements.checkin.value); d.setDate(d.getDate() + 1);
-    form.elements.checkout.value = isoDate(d);
-  }
-  updateEstimate();
-});
-form.addEventListener('reset', () => setTimeout(updateEstimate, 0));
+form.elements.occupancy.addEventListener('change', updateEstimate);
+form.elements.checkin.addEventListener('change', updateStay);
+form.addEventListener('reset', () => setTimeout(() => { setNights(1); updateStay(); }, 0));
 
-const calcModal = document.getElementById('calc-modal');
-const closeCalc = () => { calcModal.classList.remove('open'); document.body.style.overflow = ''; };
-document.getElementById('calc-total').addEventListener('click', () => {
-  const r = getTariffs()[selectedOcc];
-  const base = r.rate * nights;
-  const gst = Math.round(base * r.gst) / 100;
-  const grand = base + gst;
-  const ci = stayIn.value;
-  const dates = ci ? ` · ${niceDate(ci)} to ${niceDate(addDays(ci, nights))}` : '';
-  document.getElementById('calc-sub').textContent = `${OCC_NAME[selectedOcc]} · ${nights} ${nights === 1 ? 'night' : 'nights'} × ${inr(r.rate)}${dates}`;
-  document.getElementById('calc-base').textContent = inr(base, base % 1 !== 0);
-  document.getElementById('calc-base-words').textContent = inWords(base);
-  document.getElementById('calc-gst-label').textContent = `GST (${r.gst}%)`;
-  document.getElementById('calc-gst').textContent = inr(gst, gst % 1 !== 0);
-  document.getElementById('calc-grand').textContent = inr(grand, grand % 1 !== 0);
-  document.getElementById('calc-grand-words').textContent = inWords(grand);
-  calcModal.classList.add('open');
-  document.body.style.overflow = 'hidden';
-});
-calcModal.addEventListener('click', e => { if (e.target === calcModal || e.target.closest('.calc-close, .calc-close-btn')) closeCalc(); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && calcModal.classList.contains('open')) closeCalc(); });
-// ---------- One stay picker (check-in date + nights) shared by Rooms, the pop-up and the form ----------
-const stayIn = document.getElementById('stay-checkin');
-const staySummary = document.getElementById('stay-summary');
+// ---------- Stay picker in the enquiry form: check-in date + nights ----------
 const addDays = (iso, n) => { const d = new Date(iso + 'T00:00:00'); d.setDate(d.getDate() + n); return isoDate(d); };
 const niceDate = iso => new Date(iso + 'T00:00:00').toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
-stayIn.min = isoDate(new Date());
-
+function setNights(n) {
+  nights = Math.min(90, Math.max(1, n));
+  document.getElementById('nights').textContent = nights;
+  document.getElementById('nights-label').textContent = nights === 1 ? 'night' : 'nights';
+}
 function updateStay() {
-  const r = getTariffs()[selectedOcc];
-  staySummary.classList.remove('warn');
-  if (!stayIn.value) {
-    staySummary.textContent = 'Select your check-in date to see the check-out date and total.';
-    return;
-  }
-  const base = r.rate * nights, grand = base + Math.round(base * r.gst) / 100;
-  staySummary.innerHTML = '';
-  staySummary.append(`${niceDate(stayIn.value)} → ${niceDate(addDays(stayIn.value, nights))} · ${nights} ${nights === 1 ? 'night' : 'nights'} · `);
-  const t = document.createElement('strong'); t.textContent = `Total ${inr(grand, grand % 1 !== 0)} incl. GST`; staySummary.appendChild(t);
-}
-stayIn.addEventListener('change', updateStay);
-document.getElementById('stay-clear').addEventListener('click', () => { stayIn.value = ''; updateStay(); });
-
-function askForDate() {
-  document.getElementById('rooms').scrollIntoView({ behavior: 'smooth' });
-  staySummary.textContent = 'Please select your check-in date first.';
-  staySummary.classList.add('warn');
-  setTimeout(() => { stayIn.focus(); try { stayIn.showPicker(); } catch (e) {} }, 600);
-}
-
-function sendStayToForm(e) {
-  e.preventDefault();
-  closeCalc();
-  if (!stayIn.value) { askForDate(); return; }
-  setFormOcc(selectedOcc);
-  form.elements.checkin.value = stayIn.value;
-  form.elements.checkout.min = stayIn.value;
-  form.elements.checkout.value = addDays(stayIn.value, nights);
+  const ci = form.elements.checkin.value;
+  form.elements.checkout.value = ci ? addDays(ci, nights) : '';
   updateEstimate();
-  document.getElementById('enquiry').scrollIntoView({ behavior: 'smooth' });
-  setTimeout(() => form.elements.name.focus({ preventScroll: true }), 700);
 }
-document.getElementById('calc-enquire').addEventListener('click', sendStayToForm);
-document.getElementById('room-enquire').addEventListener('click', sendStayToForm);
-
-// Form: Clear dates button, never remember old dates, and ask for dates if missing
-document.getElementById('clear-dates').addEventListener('click', () => {
-  form.elements.checkin.value = ''; form.elements.checkout.value = '';
-  form.elements.checkout.min = isoDate(new Date());
-  updateEstimate();
-});
-function clearRememberedDates() {
-  [form.elements.checkin, form.elements.checkout, stayIn].forEach(i => { i.value = ''; });
-  updateEstimate(); updateStay();
-}
+document.getElementById('form-clear').addEventListener('click', () => { form.elements.checkin.value = ''; updateStay(); });
+// "Send an Enquiry" links (hero, menu bar) just scroll to the form; never remember old dates
+function clearRememberedDates() { form.elements.checkin.value = ''; updateStay(); }
 window.addEventListener('pageshow', clearRememberedDates);
 function datesMissing() {
-  if (form.elements.checkin.value && form.elements.checkout.value) return false;
-  setStatus('Please select your check-in and check-out dates.', 'err');
-  (form.elements.checkin.value ? form.elements.checkout : form.elements.checkin).focus();
+  if (form.elements.checkin.value) return false;
+  setStatus('Please select your check-in date.', 'err');
+  form.elements.checkin.focus();
+  try { form.elements.checkin.showPicker(); } catch (e) {}
   return true;
 }
 window.qfbDatesMissing = datesMissing;
