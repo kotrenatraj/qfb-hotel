@@ -131,7 +131,7 @@ const statusEl = document.getElementById('form-status');
 const setStatus = (msg, cls) => { statusEl.textContent = msg; statusEl.className = 'form-status ' + (cls || ''); };
 
 const enquiryText = () => {
-  const f = new FormData(form);
+  const f = enqData();
   return [
     'Hello QFB Hotel, I would like to enquire about a room.',
     f.get('name') && `Name: ${f.get('name')}`,
@@ -164,7 +164,7 @@ form.addEventListener('submit', async e => {
   }
   const btn = document.getElementById('email-send');
   btn.disabled = true; btn.textContent = 'Sending...'; setStatus('');
-  const f = new FormData(form);
+  const f = enqData();
   if (f.get('botcheck')) { setStatus('Thank you! Your enquiry has been sent. We will call you shortly.', 'ok'); btn.disabled = false; btn.textContent = 'Send Enquiry'; return; }
   const guests = [1, 2, 3].map(i => (f.get(`guest${i}_name`) || f.get(`guest${i}_mobile`)) ? `${f.get(`guest${i}_name`) || '-'} (${f.get(`guest${i}_mobile`) || '-'})` : '').filter(Boolean).join(', ');
   const record = {
@@ -449,3 +449,81 @@ window.qfbUpdateTariffs = () => { updateRoomPrices(); updateStay(); };
   document.getElementById('wa-send').addEventListener('click', () => { if (form.checkValidity()) finish(); });
   update();
 })();
+
+// ---------- Mobile number: country code + proper validation ----------
+// India (+91) is the default: 10 digits starting with 6, 7, 8 or 9.
+const PHONE_CC = [
+  { iso: 'IN', cc: '91', name: 'India', len: [10], re: /^[6-9]\d{9}$/, ph: '98765 43210' },
+  { iso: 'AE', cc: '971', name: 'UAE', len: [9], re: /^5\d{8}$/, ph: '50 123 4567' },
+  { iso: 'SA', cc: '966', name: 'Saudi Arabia', len: [9], re: /^5\d{8}$/, ph: '50 123 4567' },
+  { iso: 'QA', cc: '974', name: 'Qatar', len: [8], re: /^[3567]\d{7}$/, ph: '3312 3456' },
+  { iso: 'OM', cc: '968', name: 'Oman', len: [8], re: /^[79]\d{7}$/, ph: '9212 3456' },
+  { iso: 'KW', cc: '965', name: 'Kuwait', len: [8], re: /^[569]\d{7}$/, ph: '5012 3456' },
+  { iso: 'BH', cc: '973', name: 'Bahrain', len: [8], re: /^[36]\d{7}$/, ph: '3600 1234' },
+  { iso: 'US', cc: '1', name: 'USA / Canada', len: [10], re: /^[2-9]\d{9}$/, ph: '201 555 0123' },
+  { iso: 'GB', cc: '44', name: 'United Kingdom', len: [10], re: /^7\d{9}$/, ph: '7400 123456' },
+  { iso: 'SG', cc: '65', name: 'Singapore', len: [8], re: /^[89]\d{7}$/, ph: '8123 4567' },
+  { iso: 'MY', cc: '60', name: 'Malaysia', len: [9, 10], re: /^1\d{8,9}$/, ph: '12 345 6789' },
+  { iso: 'AU', cc: '61', name: 'Australia', len: [9], re: /^4\d{8}$/, ph: '412 345 678' },
+  { iso: 'NZ', cc: '64', name: 'New Zealand', len: [8, 9, 10], re: /^2\d{7,9}$/, ph: '21 123 4567' },
+  { iso: 'DE', cc: '49', name: 'Germany', len: [10, 11], re: /^1\d{9,10}$/, ph: '1512 3456789' },
+  { iso: 'FR', cc: '33', name: 'France', len: [9], re: /^[67]\d{8}$/, ph: '6 12 34 56 78' },
+  { iso: 'JP', cc: '81', name: 'Japan', len: [10], re: /^[789]0\d{8}$/, ph: '90 1234 5678' },
+  { iso: 'NP', cc: '977', name: 'Nepal', len: [10], re: /^9\d{9}$/, ph: '984 1234567' },
+  { iso: 'LK', cc: '94', name: 'Sri Lanka', len: [9], re: /^7\d{8}$/, ph: '71 234 5678' },
+  { iso: 'BD', cc: '880', name: 'Bangladesh', len: [10], re: /^1[3-9]\d{8}$/, ph: '1812 345678' }
+];
+const ccSel = document.getElementById('phone-cc');
+const phoneIn = document.getElementById('phone');
+const phoneErr = document.getElementById('phone-err');
+const flag = iso => iso.replace(/./g, c => String.fromCodePoint(127397 + c.charCodeAt(0)));
+PHONE_CC.forEach((c, i) => ccSel.add(new Option(`${flag(c.iso)} +${c.cc}`, String(i), i === 0, i === 0)));
+[...ccSel.options].forEach((o, i) => o.title = PHONE_CC[i].name);
+const curCC = () => PHONE_CC[+ccSel.value] || PHONE_CC[0];
+const phoneDigits = () => {
+  let d = phoneIn.value.replace(/\D/g, '');
+  const c = curCC();
+  if (d.length > Math.max(...c.len) && d.startsWith(c.cc)) d = d.slice(c.cc.length); // typed the code too
+  if (d.length === Math.max(...c.len) + 1 && d.startsWith('0')) d = d.slice(1);       // typed a leading 0
+  return d;
+};
+function checkPhone(show) {
+  const c = curCC(), d = phoneDigits();
+  let msg = '';
+  if (!d) msg = 'Please enter your mobile number.';
+  else if (!c.len.includes(d.length) || !c.re.test(d)) {
+    msg = c.iso === 'IN'
+      ? 'Enter a valid 10-digit Indian mobile number (starts with 6, 7, 8 or 9).'
+      : `Enter a valid ${c.name} mobile number (${c.len.join(' or ')} digits, without +${c.cc}).`;
+  }
+  phoneIn.setCustomValidity(msg);
+  const wrap = phoneIn.closest('.phone-wrap');
+  wrap.classList.toggle('ok', !msg);
+  wrap.classList.toggle('bad', !!msg && show);
+  phoneErr.textContent = show && d ? msg : '';
+  return !msg;
+}
+phoneIn.addEventListener('input', () => {
+  const clean = phoneIn.value.replace(/[^\d\s]/g, '');
+  if (clean !== phoneIn.value) phoneIn.value = clean;
+  checkPhone(phoneIn.closest('.phone-wrap').classList.contains('bad'));
+});
+phoneIn.addEventListener('blur', () => checkPhone(true));
+phoneIn.addEventListener('invalid', () => { checkPhone(true); });
+ccSel.addEventListener('change', () => { phoneIn.placeholder = curCC().ph; checkPhone(!!phoneIn.value); phoneIn.dispatchEvent(new Event('input', { bubbles: true })); });
+form.addEventListener('reset', () => setTimeout(() => { ccSel.value = '0'; phoneIn.placeholder = PHONE_CC[0].ph; checkPhone(false); phoneErr.textContent = ''; }, 0));
+checkPhone(false);
+// Full number in international form, e.g. +91 98765 43210
+function fullPhone() {
+  const d = phoneDigits();
+  if (!d) return '';
+  const c = curCC();
+  return c.iso === 'IN' ? `+91 ${d.slice(0, 5)} ${d.slice(5)}` : `+${c.cc} ${d}`;
+}
+// Form data with the full mobile number (used for email, WhatsApp and the saved copy)
+function enqData() {
+  const f = new FormData(form);
+  f.set('phone', fullPhone());
+  f.delete('phone_cc');
+  return f;
+}
