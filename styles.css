@@ -913,4 +913,9 @@ body.owner-editing .food-photos.is-empty-food .food-grid::before { content: "No 
 .rf-body .tariff-card[data-occ] { cursor: default; }
 .rf-body .tariff-card[data-occ]:hover { transform: none; }
 /* Until saved changes load, keep editable photo areas hidden (no flash of old photos) */
-.content-loading .rf-media, .content-loading #gallery-grid, .content-loading #food-grid { visibility: hidden; }
+.content-loading .rf-media, .content-loading #gallery-grid, .content-loading #food-grid, .content-loading #room-grid { visibility: hidden; }
+/* Room photos gallery above Standard Room */
+.room-photos { margin: 0 0 1.6rem; }
+.room-photos[hidden] { display: none; }
+body.owner-editing .room-photos.is-empty-rooms .food-grid::before { content: "No room photos yet. Tap \"+ Add room photos\" below, then Save."; flex: 1 1 100%; padding: 1.2rem 1rem; border: 2px dashed var(--line); border-radius: 10px; color: var(--muted); font-size: .85rem; }
+.room-photos .room-add { display: inline-flex; }
