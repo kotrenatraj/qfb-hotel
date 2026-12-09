@@ -1402,10 +1402,6 @@ h2 { font-size: clamp(1.45rem, 1.1rem + 1.5vw, 2.05rem) !important; letter-spaci
 .contact-form .form-stay .date-wrap { gap: .4rem !important; }
 @media (max-width: 760px) { .contact-form .form-stay { --clear-w: 34px; } }
 
-/* Invisible bot check: takes no space unless Cloudflare needs the guest to tick a box */
-.ts-box:empty { display: none; }
-.ts-box { display: flex; justify-content: center; margin-top: .5rem; }
-
 /* "Email is temporarily unavailable" pop-up */
 .enq-fail { border: 0; border-radius: 18px; padding: 1.6rem 1.4rem 1.1rem; max-width: min(420px, calc(100vw - 2rem)); width: 100%;
   text-align: center; color: var(--ink); background: linear-gradient(180deg, #fff, var(--cream));
