@@ -1321,7 +1321,7 @@ h2 { font-size: clamp(1.45rem, 1.1rem + 1.5vw, 2.05rem) !important; letter-spaci
 .contact-form .form-row { align-items: start; }
 
 /* Enquiry protection notes (repeat / wait / limit reached) */
-.contact-form #email-send[hidden] { display: none !important; }
+.contact-form #email-send[hidden], .contact-form #wa-send[hidden] { display: none !important; }
 .enq-guard-note { grid-column: 1 / -1 !important; margin: 0; padding: .6rem .8rem; border-radius: 10px; font-size: .8rem; line-height: 1.45; text-align: center;
   background: #fff8ec; border: 1px solid #ecd6ad; color: #6b4a14; }
 .enq-guard-note[hidden] { display: none; }

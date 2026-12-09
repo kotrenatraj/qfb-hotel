@@ -151,7 +151,14 @@ const sendWhatsApp = () => window.open(`https://wa.me/918310516238?text=${encode
 document.getElementById('wa-send').addEventListener('click', () => {
   if (!form.reportValidity()) return;
   if (window.qfbDatesMissing && window.qfbDatesMissing()) return;
+  const guard = enqGuardCheck('w');
+  if (guard === 'bot') return;
+  if (guard !== 'ok') return;
+  const sig = enqSignature();
   sendWhatsApp();
+  enqGuardRecord(sig, 'w');
+  setStatus('WhatsApp is opening with your enquiry. Just press send there.', 'ok');
+  enqGuardApply();
 });
 
 form.addEventListener('submit', async e => {
@@ -538,7 +545,8 @@ function enqData() {
 // - The same enquiry (nothing changed) can't be sent twice
 // - 2 minutes between enquiries from the same phone/browser
 // - At most 2 enquiries per guest (this browser or the same mobile number);
-//   after that only "Send on WhatsApp" is offered
+//   after that only "Send on WhatsApp" is offered, which has the same rules:
+//   no identical repeats, 2-minute gap, at most 2 WhatsApp sends
 // - Forms completed in under 3 seconds are treated as bots (shown "thank you", nothing sent)
 const ENQ_GUARD = { max: 2, coolMs: 2 * 60 * 1000, minFillMs: 3000, key: 'qfbEnqSent' };
 let enqFirstTouch = 0;
@@ -565,42 +573,49 @@ function enqGuardNote(html, kind) {
   n.innerHTML = html;
   n.hidden = !html;
 }
-function enqLimitReached(phoneKey) {
-  const sent = enqSent();
-  return sent.length >= ENQ_GUARD.max || (!!phoneKey && sent.filter(s => s.p === phoneKey).length >= ENQ_GUARD.max);
-}
+const isWa = s => s.c === 'w';
+const enqLimitReached = (channel, pk) => {
+  const sent = enqSent().filter(s => channel === 'w' ? isWa(s) : !isWa(s));
+  return sent.length >= ENQ_GUARD.max || (!!pk && sent.filter(s => s.p === pk).length >= ENQ_GUARD.max);
+};
 function enqGuardApply() {
-  const limited = enqLimitReached(enqPhoneKey());
-  form.classList.toggle('enq-limited', limited);
-  const send = document.getElementById('email-send');
-  send.hidden = limited;
-  if (limited) enqGuardNote('You have already sent us <b>2 enquiries</b>. To reach us again, please tap <b>Send on WhatsApp</b> below, or call <a href="tel:+918310516238">+91 83105 16238</a>.', 'limit');
-  else if (document.getElementById('enq-guard-note')?.classList.contains('limit')) enqGuardNote('');
-  return limited;
+  const pk = enqPhoneKey();
+  const mailDone = enqLimitReached('e', pk), waDone = enqLimitReached('w', pk);
+  form.classList.toggle('enq-limited', mailDone);
+  form.classList.toggle('enq-closed', mailDone && waDone);
+  document.getElementById('email-send').hidden = mailDone;
+  document.getElementById('wa-send').hidden = mailDone && waDone;
+  const cur = document.getElementById('enq-guard-note');
+  if (mailDone && waDone) enqGuardNote('Thank you, we already have your enquiries and will be in touch soon. For anything urgent, please call <a href="tel:+918310516238">+91 83105 16238</a>.', 'limit');
+  else if (mailDone) enqGuardNote('You have already sent us <b>2 enquiries</b>. To reach us again, please tap <b>Send on WhatsApp</b> below, or call <a href="tel:+918310516238">+91 83105 16238</a>.', 'limit');
+  else if (cur && cur.classList.contains('limit')) enqGuardNote('');
+  return mailDone;
 }
-function enqGuardCheck() {
+function enqGuardCheck(channel) {
+  channel = channel || 'e';
   if (form.elements.botcheck && form.elements.botcheck.checked) return 'bot';
   if (!enqFirstTouch || Date.now() - enqFirstTouch < ENQ_GUARD.minFillMs) return 'bot';
-  if (enqGuardApply()) return 'limit';
+  enqGuardApply();
+  if (enqLimitReached(channel, enqPhoneKey())) return 'limit';
   const sent = enqSent(), sig = enqSignature();
   if (sent.some(s => s.s === sig)) {
-    enqGuardNote('We have already received <b>this same enquiry</b>. Change your dates or details to send a new one, or use <b>Send on WhatsApp</b>.', 'dup');
+    enqGuardNote('We have already received <b>this same enquiry</b>' + '. Change your dates or details to send a new one.', 'dup');
     return 'dup';
   }
   const last = sent.reduce((m, s) => Math.max(m, s.t || 0), 0);
   const wait = last + ENQ_GUARD.coolMs - Date.now();
   if (wait > 0) {
     const secs = Math.ceil(wait / 1000);
-    enqGuardNote(`Thanks, your last enquiry is with us. Please wait <b>${secs > 60 ? Math.ceil(secs / 60) + ' min' : secs + ' sec'}</b> before sending another, or use <b>Send on WhatsApp</b>.`, 'wait');
+    enqGuardNote(`Thanks, your last enquiry is with us. Please wait <b>${secs > 60 ? Math.ceil(secs / 60) + ' min' : secs + ' sec'}</b> before sending another.`, 'wait');
     return 'wait';
   }
   enqGuardNote('');
   return 'ok';
 }
-function enqGuardRecord(sig) {
+function enqGuardRecord(sig, channel) {
   const sent = enqSent();
-  sent.push({ t: Date.now(), s: sig, p: enqPhoneKey() });
-  try { localStorage.setItem(ENQ_GUARD.key, JSON.stringify(sent.slice(-10))); } catch (e) {}
+  sent.push({ t: Date.now(), s: sig, p: enqPhoneKey(), c: channel === 'w' ? 'w' : 'e' });
+  try { localStorage.setItem(ENQ_GUARD.key, JSON.stringify(sent.slice(-20))); } catch (e) {}
 }
 // Clear a "same enquiry" / "please wait" note as soon as something changes
 form.addEventListener('input', () => { const n = document.getElementById('enq-guard-note'); if (n && !n.classList.contains('limit')) enqGuardNote(''); enqGuardApply(); });
