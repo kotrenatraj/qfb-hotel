@@ -604,8 +604,8 @@ function enqData() {
 // - The same enquiry (nothing changed) can't be sent twice
 // - 2 minutes between enquiries from the same phone/browser
 // - At most 2 enquiries by email and 2 by WhatsApp per guest (this browser or the same
-//   mobile number); after that the form quietly offers only Call Now and the number
-//   to WhatsApp from their own mobile
+//   mobile number); after that the form quietly offers only Call Now, the number to
+//   WhatsApp from their own mobile, and the hotel email to write to from their own email
 // - Forms completed in under 3 seconds are treated as bots (shown "thank you", nothing sent)
 const ENQ_GUARD = { max: 2, coolMs: 2 * 60 * 1000, minFillMs: 3000, key: 'qfbEnqSent' };
 let enqFirstTouch = 0;
@@ -649,9 +649,10 @@ function enqGuardApply() {
   document.documentElement.classList.toggle('wa-closed', quiet);
   document.documentElement.classList.toggle('enq-quiet', quiet);
   const cur = document.getElementById('enq-guard-note');
-  if (quiet) enqGuardNote('<span class="q-line">For a quick reply, please call us, or WhatsApp your enquiry from your mobile to our number.</span>'
+  if (quiet) enqGuardNote('<span class="q-line">For a quick reply, please call us, or send your enquiry from your own mobile on WhatsApp or from your own email:</span>'
     + '<a class="btn q-call" href="tel:+918310516238"><svg class="ic"><use href="#i-phone"/></svg>Call Now</a>'
-    + '<span class="q-num"><svg class="ic"><use href="#i-wa"/></svg>+91 83105 16238</span>', 'limit quiet');
+    + '<span class="q-num"><svg class="ic"><use href="#i-wa"/></svg>+91 83105 16238</span>'
+    + '<a class="q-num q-mail" href="mailto:qfbhotel@gmail.com?subject=Room%20enquiry"><svg class="ic"><use href="#i-mail"/></svg>qfbhotel@gmail.com</a>', 'limit quiet');
   else if (cur && cur.classList.contains('limit')) enqGuardNote('');
   return quiet;
 }

@@ -1464,3 +1464,5 @@ h2 { font-size: clamp(1.45rem, 1.1rem + 1.5vw, 2.05rem) !important; letter-spaci
   background: #eafaf0; border: 1px solid #bfe9cf; border-radius: 999px; padding: .3rem .95rem; letter-spacing: .02em; }
 .enq-guard-note.quiet .q-num .ic { width: 18px; height: 18px; }
 .enq-quiet .enq-guide { display: none !important; }
+.enq-guard-note.quiet .q-mail { color: var(--maroon); background: #fff; border-color: var(--line); font-size: 1rem; text-decoration: none; }
+.enq-guard-note.quiet .q-mail .ic { width: 18px; height: 18px; }
