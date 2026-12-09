@@ -1472,3 +1472,11 @@ h2 { font-size: clamp(1.45rem, 1.1rem + 1.5vw, 2.05rem) !important; letter-spaci
 .mail-alt a { display: inline-flex; align-items: center; gap: .1rem; color: var(--maroon); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 .mail-alt a .ic { width: 15px; height: 15px; margin-right: .3em; }
 .enq-quiet .mail-alt { display: none; }
+
+/* WhatsApp buttons in the same emerald green as Send an Enquiry / Open Menu */
+.contact-actions a.btn-gold[href^="https://wa.me"] {
+  --btn-edge: #0a4a3c; background-color: #0f6b56; border-color: #0f6b56 !important; color: #fff !important; text-shadow: 0 1px 0 rgba(0,0,0,.25);
+  background-image: linear-gradient(180deg, #2a9b7f 0%, #13785f 50%, #0d5e4a 100%) !important;
+}
+.contact-actions a.btn-gold[href^="https://wa.me"]:hover { color: #fff !important; background-image: linear-gradient(180deg, #33ab8d 0%, #168468 50%, #0f6852 100%) !important; }
+.mobile-bar a[href^="https://wa.me"] { color: #0f6b56; }
