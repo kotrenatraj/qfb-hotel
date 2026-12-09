@@ -1428,3 +1428,12 @@ h2 { font-size: clamp(1.45rem, 1.1rem + 1.5vw, 2.05rem) !important; letter-spaci
 .enq-fail .ef-num .ic { width: 20px; height: 20px; }
 .enq-fail[open] { position: fixed; inset: 0; margin: auto; height: fit-content; }
 .enq-fail .ef-actions .btn { width: 270px !important; max-width: 100% !important; }
+
+/* Justified paragraphs on every screen, phones included. Hyphenation (lang="en") splits long
+   words at line ends, so the word gaps stay even instead of stretching. Short centred intro
+   lines keep their last line centred. */
+.hero p, .about-text p, .rf-body > p, .extra-p, .section-head > p:not(.inline-list), .custom-section .section-head > p:not(.inline-list), .contact-info .lead {
+  text-align: justify !important; text-justify: inter-word; hyphens: auto !important; -webkit-hyphens: auto !important;
+  hyphenate-limit-chars: 7 3 3; overflow-wrap: break-word; word-spacing: -.01em;
+}
+.section-head > p:not(.inline-list), .custom-section .section-head > p:not(.inline-list), .contact-info .lead { text-align-last: center; }
