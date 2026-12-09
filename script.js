@@ -207,6 +207,7 @@ document.getElementById('wa-send').addEventListener('click', () => {
   const sig = enqSignature();
   sendWhatsApp();
   enqGuardRecord(sig, 'w');
+  if (window.qfbGuideFinish) window.qfbGuideFinish();
   setStatus('WhatsApp is opening with your enquiry. Just press send there.', 'ok');
   enqGuardApply();
 });
@@ -264,6 +265,7 @@ form.addEventListener('submit', async e => {
   }
   if (okSaved || okEmailed) {
     enqGuardRecord(sendSig);
+    if (window.qfbGuideFinish) window.qfbGuideFinish();
     form.reset();
     setFormOcc('single');
     setStatus('Thank you! Your enquiry has been sent. We will call you shortly.', 'ok');
@@ -509,8 +511,9 @@ window.qfbUpdateTariffs = () => { updateRoomPrices(); updateStay(); };
 
   // Gone once the enquiry is sent
   const finish = () => { done = true; sessionStorage.setItem(KEY, '1'); guide.classList.remove('in'); setTimeout(() => guide.hidden = true, 400); };
-  form.addEventListener('submit', () => { if (form.checkValidity()) finish(); });
-  document.getElementById('wa-send').addEventListener('click', () => { if (form.checkValidity()) finish(); });
+  // Only once the enquiry really went out: not when the robot box still needs a tick,
+  // the email failed, or the guest was asked to wait
+  window.qfbGuideFinish = finish;
   update();
 })();
 
