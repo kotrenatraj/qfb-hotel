@@ -102,12 +102,6 @@ form.elements.occupancy.addEventListener('change', renderGuests);
 // Occupancy buttons in the enquiry form (replace the old drop-down)
 function setFormOcc(o) {
   form.elements.occupancy.value = { single: 'Single occupancy', double: 'Double occupancy', triple: 'Triple occupancy' }[o];
-  // keep the Standard Room buttons showing the same choice
-  document.querySelectorAll('.tariff-card[data-occ]').forEach(c => {
-    const on = c.dataset.occ === o;
-    c.classList.toggle('selected', on);
-    c.setAttribute('aria-checked', on);
-  });
   form.querySelectorAll('.tariff-card[data-form-occ]').forEach(c => {
     const on = c.dataset.formOcc === o;
     c.classList.toggle('selected', on);
@@ -260,7 +254,7 @@ function updateRoomPrices() {
   // Enquiry form occupancy buttons show the same tariffs as the room cards
   document.querySelectorAll('.tariff-card[data-form-occ]').forEach(card => {
     const r = t[card.dataset.formOcc];
-    card.querySelector('.tc-price').textContent = r && r.rate ? inr(r.rate) : '';
+    card.querySelector('.tc-price').textContent = r && r.rate ? '₹' + r.rate : '';
     card.querySelector('.tc-gst').textContent = r && r.rate ? `+ ${r.gst}% GST` : '';
   });
   updateEstimate();
@@ -271,13 +265,6 @@ function updateRoomPrices() {
 }
 
 
-document.querySelectorAll('.tariff-card[data-occ]').forEach(card => {
-  card.addEventListener('click', () => { if (!document.body.classList.contains('owner-editing')) selectOcc(card.dataset.occ); });
-  card.addEventListener('keydown', e => {
-    if (document.body.classList.contains('owner-editing')) return;
-    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selectOcc(card.dataset.occ); }
-  });
-});
 document.querySelectorAll('.n-btn').forEach(b => b.addEventListener('click', () => {
   setNights(nights + Number(b.dataset.n));
   updateStay();

@@ -906,10 +906,9 @@ body.owner-editing .food-photos.is-empty-food .food-grid::before { content: "No 
 /* About without photos */
 .about.about-solo { grid-template-columns: minmax(0, 1fr) !important; max-width: 820px; }
 /* Enquiry form: occupancy buttons */
-.form-occ { display: grid; gap: .45rem; }
-.form-occ-label { font-size: .75rem; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
-.form-occ-grid { max-width: none; margin: 0; gap: .6rem; }
-.form-occ-grid .tariff-card { padding: .8rem .6rem; box-shadow: none; }
-.form-occ-grid .tc-price { font-size: 1.35rem; }
-.form-occ-grid .tc-name { font-size: .68rem; }
-@media (max-width: 760px) { .form-occ-grid .tariff-card { padding: .7rem .9rem; } }
+.contact-form .form-occ.rf-body { padding: 0 !important; display: block; }
+.contact-form .form-occ .rf-label { display: block; }
+.contact-form .form-occ .tariff-grid { margin-bottom: .2rem; }
+/* Standard Room tariff boxes are for display only */
+.rf-body .tariff-card[data-occ] { cursor: default; }
+.rf-body .tariff-card[data-occ]:hover { transform: none; }
