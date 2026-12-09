@@ -25,7 +25,7 @@ let fb = null;          // loaded Firebase modules + instances
 let saved = { texts: {}, hiddenGallery: [], extras: [] };
 let extras = [];        // working list of added text blocks
 let editing = false;
-const pending = { texts: {}, images: {}, adds: [], delStatic: new Set(), delDocs: new Set(), extras: false };
+const pending = { texts: {}, images: {}, adds: [], delStatic: new Set(), delDocs: new Set(), extras: false, menu: null };
 
 // ---------- Small UI helpers ----------
 const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -269,6 +269,7 @@ async function loadContent() {
   const grid = $('#gallery-grid');
   saved.hiddenGallery.forEach(path => $$(`button[data-full="${CSS.escape(path)}"]`, grid).forEach(b => b.remove()));
   galSnap.forEach(s => { const d = s.data(); grid.appendChild(galleryButton(d.full, d.thumb, d.alt, { gid: s.id })); });
+  loadMenu().catch(err => console.warn('Menu load failed', err));
 }
 
 // ---------- Image compression (keeps each photo small) ----------
@@ -297,19 +298,150 @@ async function compress(file, maxW, maxH, cover, maxBytes) {
 const makeFull = f => compress(f, 1400, 1400, false, 650000);
 const makeThumb = f => compress(f, 480, 360, true, 90000);
 
-function pickFiles(multiple) {
+function pickFiles(multiple, accept = 'image/*') {
   return new Promise(res => {
     const inp = document.createElement('input');
-    inp.type = 'file'; inp.accept = 'image/*'; inp.multiple = multiple;
+    inp.type = 'file'; inp.accept = accept; inp.multiple = multiple;
     inp.onchange = () => res([...inp.files]);
     inp.click();
   });
 }
 
+// ---------- Restaurant menu PDF (owner can replace it in Edit mode) ----------
+// Saved in the Firestore collection "menu":
+//   meta            { pages, chunks, name, updatedAt }
+//   pdf_0..         the PDF itself, as pieces of a data URL (each doc must stay under 1 MB)
+//   thumb_1.., page_1..  small and large pictures of each page
+// Without a saved menu, the page keeps showing menu/QFB-Menu.pdf from the website files.
+const MENU_CHUNK = 700000;
+const MENU_MAX_PAGES = 8;
+const MENU_MAX_BYTES = 5 * 1024 * 1024;
+let menuPdfUrl = null;    // blob URL of the saved (or newly chosen) PDF
+let menuPdfLoad = null;   // promise while that PDF is downloading
+const range1 = n => Array.from({ length: n }, (_, i) => i + 1);
+
+function renderMenuPages(pages) {
+  const box = $('#menu-pages');
+  if (!box) return;
+  box.innerHTML = '';
+  pages.forEach((p, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.dataset.full = p.full || p.thumb;
+    b.dataset.menuPage = i + 1;
+    b.setAttribute('aria-label', `View menu page ${i + 1} of ${pages.length}`);
+    const img = document.createElement('img');
+    img.src = p.thumb; img.alt = `QFB Hotel restaurant menu, page ${i + 1}`;
+    img.width = p.w || 560; img.height = p.h || 786;
+    b.appendChild(img);
+    box.appendChild(b);
+  });
+}
+function setMenuPdf(url) {
+  menuPdfUrl = url;
+  $$('#menu-open, #menu-download').forEach(a => a.href = url);
+}
+
+async function loadMenu() {
+  const { db, doc, getDoc } = fb;
+  const metaSnap = await getDoc(doc(db, 'menu', 'meta'));
+  if (!metaSnap.exists() || pending.menu) return;
+  const m = metaSnap.data();
+  if (!m.pages || !m.chunks) return;
+  // Download the PDF in the background; the PDF buttons wait for it if tapped early.
+  menuPdfLoad = (async () => {
+    const parts = await Promise.all([...Array(m.chunks).keys()].map(i => getDoc(doc(db, 'menu', 'pdf_' + i))));
+    const blob = await (await fetch(parts.map(s => s.data().data).join(''))).blob();
+    if (!pending.menu) setMenuPdf(URL.createObjectURL(new Blob([blob], { type: 'application/pdf' })));
+  })();
+  const thumbs = await Promise.all(range1(m.pages).map(i => getDoc(doc(db, 'menu', 'thumb_' + i))));
+  if (pending.menu) return;
+  renderMenuPages(thumbs.map(s => s.data()).map(d => ({ thumb: d.data, w: d.w, h: d.h })));
+  const fulls = await Promise.all(range1(m.pages).map(i => getDoc(doc(db, 'menu', 'page_' + i))));
+  if (pending.menu) return;
+  fulls.forEach((s, i) => {
+    const b = $(`#menu-pages button[data-menu-page="${i + 1}"]`);
+    if (b && s.exists()) b.dataset.full = s.data().data;
+  });
+}
+
+// PDF buttons tapped before the saved PDF has finished downloading
+document.addEventListener('click', async e => {
+  const a = e.target.closest('#menu-open, #menu-download');
+  if (!a || editing || menuPdfUrl || !menuPdfLoad) return;
+  e.preventDefault();
+  const w = a.id === 'menu-open' ? window.open('', '_blank') : null;
+  try { await menuPdfLoad; } catch (err) { console.warn('Menu PDF load failed', err); }
+  if (!menuPdfUrl) { if (w) w.close(); return; }
+  if (w) w.location.href = menuPdfUrl; else a.click();
+});
+
+function canvasJpeg(c, maxBytes) {
+  let q = 0.82, out = c.toDataURL('image/jpeg', q);
+  while (out.length > maxBytes && q > 0.35) { q -= 0.08; out = c.toDataURL('image/jpeg', q); }
+  return out;
+}
+
+async function replaceMenuPdf() {
+  const [file] = await pickFiles(false, 'application/pdf,.pdf');
+  if (!file) return;
+  if (file.type && file.type !== 'application/pdf') { modal('Not a PDF', '<p>Please choose the menu as a PDF file.</p>'); return; }
+  if (file.size > MENU_MAX_BYTES) { modal('PDF too large', '<p>Please choose a menu PDF smaller than 5 MB.</p>'); return; }
+  toast('Reading the menu PDF...');
+  try {
+    const base = document.baseURI;
+    const pdfjs = await import(new URL('vendor/pdfjs/pdf.min.mjs', base).href);
+    pdfjs.GlobalWorkerOptions.workerSrc = new URL('vendor/pdfjs/pdf.worker.min.mjs', base).href;
+    const pdf = await pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+    if (pdf.numPages > MENU_MAX_PAGES) {
+      modal('Too many pages', `<p>The menu can have up to ${MENU_MAX_PAGES} pages. This PDF has ${pdf.numPages}.</p>`);
+      return;
+    }
+    const pages = [];
+    for (let i = 1; i <= pdf.numPages; i++) {
+      toast(`Preparing page ${i} of ${pdf.numPages}...`);
+      const page = await pdf.getPage(i);
+      const viewport = page.getViewport({ scale: 1400 / page.getViewport({ scale: 1 }).width });
+      const c = document.createElement('canvas');
+      c.width = Math.round(viewport.width); c.height = Math.round(viewport.height);
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+      await page.render({ canvas: c, canvasContext: ctx, viewport }).promise;
+      const t = document.createElement('canvas');
+      t.width = 560; t.height = Math.round(c.height * 560 / c.width);
+      const tctx = t.getContext('2d');
+      tctx.imageSmoothingQuality = 'high';
+      tctx.drawImage(c, 0, 0, t.width, t.height);
+      pages.push({ full: canvasJpeg(c, 650000), thumb: canvasJpeg(t, 150000), w: t.width, h: t.height });
+    }
+    const pdfData = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(file); });
+    pending.menu = { pages, pdfData, name: file.name };
+    menuPdfLoad = null;
+    renderMenuPages(pages);
+    setMenuPdf(URL.createObjectURL(file));
+    refreshToolbar();
+    toast('New menu ready. Press Save to publish it.');
+  } catch (err) {
+    console.error(err);
+    modal('Could not read the PDF', '<p>This file could not be opened as a menu. Please check it is a normal PDF and try again.</p>' + `<p class="om-small">${esc(err.message || err)}</p>`);
+  }
+}
+
+function menuEditButton(on) {
+  $$('.menu-replace').forEach(b => b.remove());
+  const actions = $('#restaurant .menu-actions');
+  if (!on || !actions) return;
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'menu-replace';
+  b.textContent = 'Replace menu PDF';
+  b.onclick = e => { e.preventDefault(); e.stopPropagation(); replaceMenuPdf(); };
+  actions.after(b);
+}
+
 // ---------- Owner mode ----------
 function pendingCount() {
   return Object.keys(pending.texts).length + Object.keys(pending.images).length +
-    pending.adds.length + pending.delStatic.size + pending.delDocs.size + (pending.extras ? 1 : 0);
+    pending.adds.length + pending.delStatic.size + pending.delDocs.size + (pending.extras ? 1 : 0) + (pending.menu ? 1 : 0);
 }
 function refreshToolbar() {
   const n = pendingCount();
@@ -337,6 +469,7 @@ function setEditing(on) {
   });
   if (on) addDeleteBadges(); else $$('.g-del').forEach(x => x.remove());
   addButtons(on);
+  menuEditButton(on);
   updateEmpty();
   updateSectionLabels();
   renderInlineLists();
@@ -411,6 +544,7 @@ document.addEventListener('click', async e => {
     b.remove(); refreshToolbar(); toast('Photo removed. Press Save to confirm.');
     return;
   }
+  if (e.target.closest('#menu-pages button')) { e.preventDefault(); e.stopPropagation(); replaceMenuPdf(); return; }
   const img = e.target.closest('[data-edit-img]');
   if (img) {
     e.preventDefault(); e.stopPropagation();
@@ -470,10 +604,22 @@ async function saveAll() {
       $$(`button[data-tmp="${a.tmp}"]`).forEach(b => { delete b.dataset.tmp; b.dataset.gid = ref.id; });
     }
     for (const id of pending.delDocs) await deleteDoc(doc(db, 'gallery', id));
+    if (pending.menu) {
+      const m = pending.menu;
+      const chunks = [];
+      for (let i = 0; i < m.pdfData.length; i += MENU_CHUNK) chunks.push(m.pdfData.slice(i, i + MENU_CHUNK));
+      for (const [i, c] of chunks.entries()) await setDoc(doc(db, 'menu', 'pdf_' + i), { data: c });
+      for (const [i, p] of m.pages.entries()) {
+        await setDoc(doc(db, 'menu', 'thumb_' + (i + 1)), { data: p.thumb, w: p.w, h: p.h });
+        await setDoc(doc(db, 'menu', 'page_' + (i + 1)), { data: p.full });
+      }
+      // meta last, so visitors never see a half-saved menu
+      await setDoc(doc(db, 'menu', 'meta'), { pages: m.pages.length, chunks: chunks.length, name: m.name, updatedAt: serverTimestamp() });
+    }
 
     saved = { texts, hiddenGallery: hidden, extras: finalExtras };
     extras = finalExtras.map(x => ({ ...x }));
-    Object.assign(pending, { texts: {}, images: {}, adds: [], delStatic: new Set(), delDocs: new Set(), extras: false });
+    Object.assign(pending, { texts: {}, images: {}, adds: [], delStatic: new Set(), delDocs: new Set(), extras: false, menu: null });
     setEditing(false);
     renderExtras();
     Object.entries(texts).forEach(([k, v]) => $$(`[data-edit="${k}"]`).forEach(el => el.textContent = String(v).replace(/[ \t]*\n\s*/g, '\n')));
