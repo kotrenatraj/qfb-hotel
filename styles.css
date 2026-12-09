@@ -1401,3 +1401,44 @@ h2 { font-size: clamp(1.45rem, 1.1rem + 1.5vw, 2.05rem) !important; letter-spaci
 .contact-form .form-stay .clear-btn { width: var(--clear-w, 40px); min-width: var(--clear-w, 40px) !important; padding: 0 !important; }
 .contact-form .form-stay .date-wrap { gap: .4rem !important; }
 @media (max-width: 760px) { .contact-form .form-stay { --clear-w: 34px; } }
+
+/* "Email is temporarily unavailable" pop-up */
+.enq-fail { border: 0; border-radius: 18px; padding: 1.6rem 1.4rem 1.1rem; max-width: min(420px, calc(100vw - 2rem)); width: 100%;
+  text-align: center; color: var(--ink); background: linear-gradient(180deg, #fff, var(--cream));
+  box-shadow: 0 24px 60px rgba(40, 10, 10, .35), inset 0 1px 0 #fff; }
+.enq-fail::backdrop { background: rgba(35, 15, 15, .55); backdrop-filter: blur(2px); }
+.enq-fail[open] { animation: efIn .22s ease-out; }
+@keyframes efIn { from { opacity: 0; transform: translateY(10px) scale(.97); } to { opacity: 1; transform: none; } }
+.enq-fail .ef-ic { display: inline-grid; place-items: center; width: 52px; height: 52px; border-radius: 50%;
+  background: #fdecea; color: #b3261e; box-shadow: inset 0 -2px 0 rgba(179, 38, 30, .15); margin-bottom: .5rem; }
+.enq-fail .ef-ic .ic { width: 24px; height: 24px; }
+.enq-fail h3 { font-family: inherit; font-size: 1.15rem; margin: 0 0 .4rem; color: var(--maroon); }
+.enq-fail p { font-size: .92rem; color: var(--muted); margin: 0 0 1rem; line-height: 1.5; }
+.enq-fail .ef-actions { display: flex; flex-direction: column; align-items: center; gap: .55rem; }
+.enq-fail .ef-actions .btn { width: 100%; max-width: 280px; gap: .45rem; }
+.enq-fail .ef-actions .ic { width: 18px; height: 18px; }
+.enq-fail .ef-close { margin-top: .7rem; background: none; border: 0; color: var(--muted); font: inherit; font-size: .85rem;
+  text-decoration: underline; cursor: pointer; padding: .3rem .6rem; }
+.enq-fail .ef-num { display: inline-flex; align-items: center; gap: .1rem; font-size: 1.25rem; font-weight: 700; color: #128c4a;
+  background: #eafaf0; border: 1px solid #bfe9cf; border-radius: 999px; padding: .35rem 1rem; margin: -.2rem 0 1rem; letter-spacing: .02em; }
+.enq-fail .ef-num .ic { width: 20px; height: 20px; }
+.enq-fail[open] { position: fixed; inset: 0; margin: auto; height: fit-content; }
+.enq-fail .ef-actions .btn { width: 270px !important; max-width: 100% !important; }
+
+/* Justified paragraphs on every screen, phones included. Hyphenation (lang="en") splits long
+   words at line ends, so the word gaps stay even instead of stretching. Short centred intro
+   lines keep their last line centred. */
+.hero p, .about-text p, .rf-body > p, .extra-p, .section-head > p:not(.inline-list), .custom-section .section-head > p:not(.inline-list), .contact-info .lead {
+  text-align: justify !important; text-justify: inter-word; hyphens: auto !important; -webkit-hyphens: auto !important;
+  hyphenate-limit-chars: 7 3 3; overflow-wrap: break-word; word-spacing: -.01em;
+}
+.section-head > p:not(.inline-list), .custom-section .section-head > p:not(.inline-list), .contact-info .lead { text-align-last: center; }
+
+/* Google reCAPTCHA "I'm not a robot" box, centred above Send Enquiry */
+.contact-form > .captcha-box { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: center; gap: .3rem; }
+.contact-form > .captcha-box[hidden] { display: none; }
+.captcha-slot { min-height: 78px; border-radius: 4px; transition: box-shadow .2s; }
+.captcha-msg { display: none; color: #b3261e; font-size: .8rem; text-align: center; }
+.captcha-box.need .captcha-msg { display: block; }
+.captcha-box.need .captcha-slot { box-shadow: 0 0 0 2px #fff, 0 0 0 4px #b3261e; }
+@media (max-width: 340px) { .captcha-slot { transform: scale(.88); transform-origin: center top; margin-bottom: -9px; } }

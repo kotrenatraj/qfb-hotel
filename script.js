@@ -124,15 +124,61 @@ const today = new Date().toISOString().split('T')[0];
 form.elements.checkin.min = today;
 
 // ---------- Enquiry form ----------
-// Paste the Web3Forms access key for qfbhotel@gmail.com here (get one free at https://web3forms.com).
-// While it is empty, "Send Enquiry" sends the details on WhatsApp instead, so no enquiry is lost.
-const WEB3FORMS_KEY = 'dc3e5f78-1977-4621-87a2-dc470ba55bfb';
 // EmailJS sends the enquiry email through the hotel's own Gmail (https://www.emailjs.com).
-// Fill in the three values from the EmailJS dashboard; while they are empty, Web3Forms is used.
+// While any of the three values is empty, "Send Enquiry" opens WhatsApp instead, so no enquiry is lost.
 const EMAILJS = { serviceId: 'service_un8g72h', templateId: 'template_ujew50k', publicKey: 'PsjSd9nXZzN6UcGOT' };
+// Google reCAPTCHA v2 ("I'm not a robot"). Paste the Site Key here; EmailJS then checks every
+// enquiry on its own servers (template Settings > Enable reCAPTCHA V2 verification + Secret Key),
+// so emails without a ticked box are refused even if someone changes this page's code.
+// While it is empty, no box is shown and enquiries are sent as before.
+const RECAPTCHA_SITE_KEY = '6LfuqkMuAAAAAJSaGiSJHGP0hGI9KzkpQbHl_C0K';
+let captchaId = null;
+const captchaOn = () => !!RECAPTCHA_SITE_KEY;
+function captchaRender() {
+  const box = document.getElementById('captcha-box');
+  if (!box || captchaId !== null || !window.grecaptcha || !grecaptcha.render) return;
+  box.hidden = false;
+  captchaId = grecaptcha.render(box.querySelector('.captcha-slot'), {
+    sitekey: RECAPTCHA_SITE_KEY,
+    callback: () => box.classList.remove('need'),
+    'expired-callback': () => grecaptcha.reset(captchaId)
+  });
+}
+window.qfbCaptchaReady = captchaRender;
+if (captchaOn()) {
+  const s = document.createElement('script');
+  s.src = 'https://www.google.com/recaptcha/api.js?render=explicit&onload=qfbCaptchaReady';
+  s.async = true; s.defer = true;
+  document.head.appendChild(s);
+}
+const captchaToken = () => (captchaId !== null && window.grecaptcha ? grecaptcha.getResponse(captchaId) : '');
+const captchaReset = () => { if (captchaId !== null && window.grecaptcha) grecaptcha.reset(captchaId); };
+function captchaAsk(msg) {
+  const box = document.getElementById('captcha-box');
+  box.classList.add('need');
+  box.querySelector('.captcha-msg').textContent = msg;
+  box.scrollIntoView({ block: 'center', behavior: 'smooth' });
+}
 
 const statusEl = document.getElementById('form-status');
 const setStatus = (msg, cls) => { statusEl.textContent = msg; statusEl.className = 'form-status ' + (cls || ''); };
+// Pop-up shown whenever the email could not go out, so a guest never thinks it was sent
+function showEmailDown() {
+  setStatus('Email could not be sent just now. Please call +91 83105 16238, or WhatsApp that number from your own phone.', 'err');
+  const d = document.getElementById('enq-fail');
+  if (d && d.showModal && !d.open) d.showModal();
+}
+(() => {
+  const d = document.getElementById('enq-fail');
+  if (!d) return;
+  document.getElementById('ef-close').addEventListener('click', () => d.close());
+  d.addEventListener('click', e => { if (e.target === d) d.close(); });
+  const copy = document.getElementById('ef-copy');
+  copy.addEventListener('click', () => {
+    const ok = () => { copy.textContent = 'Number copied'; setTimeout(() => { copy.textContent = 'Copy number'; }, 2500); };
+    if (navigator.clipboard) navigator.clipboard.writeText('+918310516238').then(ok, ok); else ok();
+  });
+})();
 
 const enquiryText = () => {
   const f = enqData();
@@ -172,7 +218,11 @@ form.addEventListener('submit', async e => {
   if (guard === 'bot') { setStatus('Thank you! Your enquiry has been sent. We will call you shortly.', 'ok'); return; }
   if (guard !== 'ok') return;
   const sendSig = enqSignature();
-  if (!WEB3FORMS_KEY) {
+  const captcha = captchaOn() ? captchaToken() : '';
+  if (captchaOn() && !captcha) return captchaAsk(captchaId === null
+    ? 'The robot check is still loading. Please wait a moment, or call +91 83105 16238.'
+    : 'Please tick \u201cI\u2019m not a robot\u201d, then press Send Enquiry.');
+  if (!(EMAILJS.serviceId && EMAILJS.templateId && EMAILJS.publicKey)) {
     sendWhatsApp();
     setStatus('Opening WhatsApp with your enquiry. Just press send there.', 'ok');
     return;
@@ -190,17 +240,28 @@ form.addEventListener('submit', async e => {
   // 1) Save a copy for the owner (shown under "Enquiries" after sign-in)
   const saved = (window.qfbSaveEnquiry ? window.qfbSaveEnquiry(record) : Promise.reject(new Error('not ready')))
     .then(() => true, err => { console.warn('Enquiry not saved', err); return false; });
-  // 2) Email it: EmailJS (hotel Gmail) when set up, otherwise Web3Forms
-  const emailed = (EMAILJS.serviceId && EMAILJS.templateId && EMAILJS.publicKey
-    ? fetch('https://api.emailjs.com/api/v1.0/email/send', {
+  // 2) Email it through EmailJS (hotel Gmail)
+  const emailed = fetch('https://api.emailjs.com/api/v1.0/email/send', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ service_id: EMAILJS.serviceId, template_id: EMAILJS.templateId, user_id: EMAILJS.publicKey,
-          template_params: { ...record, enquiry_text: enquiryText() } })
-      }).then(r => r.ok)
-    : sendWeb3Forms(f)
-  ).catch(err => { console.warn('Enquiry email failed', err); return false; });
+          template_params: { ...record, enquiry_text: enquiryText(), ...(captcha ? { 'g-recaptcha-response': captcha } : {}) } })
+      }).then(async r => {
+        if (!r.ok && captcha && /captcha/i.test(await r.text().catch(() => ''))) return 'captcha';
+        return r.ok;
+      }).catch(err => { console.warn('Enquiry email failed', err); return false; });
   const [okSaved, okEmailed] = await Promise.all([saved, emailed]);
+  captchaReset();
+  if (okEmailed === 'captcha') {
+    btn.disabled = false; btn.textContent = 'Send Enquiry';
+    return captchaAsk('The robot check timed out. Please tick \u201cI\u2019m not a robot\u201d again and press Send Enquiry.');
+  }
+  if (!okEmailed) {
+    // e.g. the email service's monthly limit is used up: never show "sent" when no email went out
+    btn.disabled = false; btn.textContent = 'Send Enquiry';
+    enqGuardApply();
+    return showEmailDown();
+  }
   if (okSaved || okEmailed) {
     enqGuardRecord(sendSig);
     form.reset();
@@ -214,20 +275,6 @@ form.addEventListener('submit', async e => {
   enqGuardApply();
 });
 
-async function sendWeb3Forms(f) {
-  // First line of the email body (Web3Forms' own intro line can only be changed on a paid plan)
-  const payload = { booking_enquiry: 'A new booking enquiry has been submitted on the QFB Hotel website.', ...Object.fromEntries(f.entries()) };
-  payload.access_key = WEB3FORMS_KEY;
-  payload.subject = 'New booking enquiry - QFB Hotel website';
-  payload.from_name = 'QFB Hotel Website';
-  const res = await fetch('https://api.web3forms.com/submit', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-    body: JSON.stringify(payload)
-  });
-  const data = await res.json().catch(() => ({}));
-  return !!(res.ok && data.success);
-}
 
 
 // =====================================================================
