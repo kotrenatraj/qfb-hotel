@@ -2,8 +2,9 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <!-- Hide owner-editable photo areas until saved changes load (max 3 s), so old photos don't flash -->
-  <script>document.documentElement.classList.add('content-loading');setTimeout(function(){document.documentElement.classList.remove('content-loading')},3000);</script>
+  <!-- Hide owner-editable photo areas until saved changes load, so removed photos never flash.
+       Photos removed earlier (remembered from the last visit) are hidden straight away. -->
+  <script>(function(){var d=document.documentElement;d.classList.add('content-loading','rooms-loading');setTimeout(function(){d.classList.remove('content-loading','rooms-loading')},8000);var c='.rooms-loading .rf-media{visibility:hidden}';try{var h=JSON.parse(localStorage.getItem('qfbHidden')||'null')||{};(h.rooms||[]).forEach(function(k){c+='.rf-media button:has([data-edit-img="'+k+'"]){display:none!important}'});(h.gallery||[]).forEach(function(p){c+='#gallery-grid button[data-full="'+p+'"]{display:none!important}'});}catch(e){}var s=document.createElement('style');s.textContent=c;document.head.appendChild(s)})();</script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>QFB Hotel | Comfortable Stays in Aerospace Park, Bengaluru</title>
   <meta name="description" content="QFB Hotel, Aerospace Park, KIADB, Bengaluru North. Clean, spacious rooms, in-house restaurant, garden surroundings and covered parking. Call +91 83105 16238.">
@@ -20,7 +21,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="preload" as="image" href="images/hero-mobile.jpg" media="(max-width: 760px)">
   <link rel="preload" as="image" href="images/hero.jpg" media="(min-width: 761px)">
-  <link rel="stylesheet" href="styles.css?v=202612092200">
+  <link rel="stylesheet" href="styles.css?v=202612092300">
 </head>
 <body>
 
@@ -324,7 +325,7 @@
     <button class="lb-next" aria-label="Next photo">&#8250;</button>
   </div>
 
-  <script src="script.js?v=202612092200"></script>
-  <script type="module" src="owner.js?v=202612092200"></script>
+  <script src="script.js?v=202612092300"></script>
+  <script type="module" src="owner.js?v=202612092300"></script>
 </body>
 </html>
