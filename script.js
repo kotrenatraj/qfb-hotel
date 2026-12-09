@@ -463,21 +463,21 @@ window.qfbUpdateTariffs = () => { updateRoomPrices(); updateStay(); };
 })();
 
 // ---------- Enquiry guide: hourglass helper beside the form ----------
-// Shows while the Enquiry section is on screen, ticks each step as the guest
-// fills it in, and goes away for good once Send Enquiry (or WhatsApp) is pressed.
+// Shows whenever the Enquiry section is on screen, ticks each step as the guest
+// fills it in, and always shows the hotel's WhatsApp number and email. It stays after
+// an enquiry is sent (showing "sent") and in the quiet state after the enquiry limit.
 (() => {
   const guide = document.getElementById('enq-guide');
   const sec = document.querySelector('.enquiry-sec');
   if (!guide || !sec || !form) return;
-  const KEY = 'qfbGuideDone';
-  if (sessionStorage.getItem(KEY)) return;
   const steps = [...guide.querySelectorAll('[data-step]')];
   const now = document.getElementById('eg-now');
   const foot = document.getElementById('eg-foot');
   const toggle = document.getElementById('eg-toggle');
+  const title = guide.querySelector('.eg-titles strong');
   const labels = { details: 'Your details', occ: 'Choose occupancy', date: 'Pick check-in date', nights: 'Set number of nights' };
   let nightsTouched = false;
-  let done = false;
+  let sent = false;
 
   const ok = n => form.elements[n] && form.elements[n].value.trim() && form.elements[n].checkValidity();
   const state = () => ({
@@ -487,31 +487,45 @@ window.qfbUpdateTariffs = () => { updateRoomPrices(); updateStay(); };
     nights: !!form.elements.checkin.value || nightsTouched
   });
   const update = () => {
+    const quiet = document.documentElement.classList.contains('enq-quiet');
     const st = state();
     let current = null, count = 0;
     steps.forEach(li => {
-      const k = li.dataset.step, d = st[k];
+      const k = li.dataset.step, d = sent || st[k];
       li.classList.toggle('done', d);
       if (d) count++; else if (!current) current = k;
-      li.classList.toggle('current', k === current);
+      li.classList.toggle('current', !quiet && k === current);
     });
     const all = count === steps.length;
-    guide.classList.toggle('all-done', all);
-    now.textContent = all ? 'All set · ready to send' : `Step ${steps.findIndex(l => l.dataset.step === current) + 1} of ${steps.length} · ${labels[current]}`;
-    foot.innerHTML = all
-      ? 'Your estimate is shown under the dates. Press <b>Send Enquiry</b> to send it to us.'
-      : 'Your estimate (tariff + GST) appears right under the dates. Then press <b>Send Enquiry</b>.';
+    guide.classList.toggle('all-done', all || quiet);
+    guide.classList.toggle('quiet', quiet);
+    if (quiet) {
+      title.textContent = 'Reach us directly';
+      now.textContent = 'Call, WhatsApp or email us';
+      foot.innerHTML = 'Please <b>call us</b>, or send your booking details on <b>WhatsApp</b> or <b>email</b> to the contacts below.';
+    } else if (sent) {
+      title.textContent = 'Enquiry sent';
+      now.textContent = 'Thank you · we will call you shortly';
+      foot.innerHTML = 'Your enquiry is with us. To add anything, send it on <b>WhatsApp</b> or <b>email</b> to the contacts below.';
+    } else {
+      title.textContent = 'Get your estimate';
+      now.textContent = all ? 'All set · ready to send' : `Step ${steps.findIndex(l => l.dataset.step === current) + 1} of ${steps.length} · ${labels[current]}`;
+      foot.innerHTML = all
+        ? 'Your estimate is shown under the dates. Press <b>Send Enquiry</b> to send it to us.'
+        : 'Your estimate (tariff + GST) appears right under the dates. Then press <b>Send Enquiry</b>.';
+    }
   };
-  ['input', 'change'].forEach(ev => form.addEventListener(ev, update));
+  // A new enquiry starts as soon as the guest types again after sending
+  form.addEventListener('input', () => { sent = false; });
+  ['input', 'change'].forEach(ev => form.addEventListener(ev, () => setTimeout(update, 0)));
   form.addEventListener('click', e => {
     if (e.target.closest('.n-btn')) nightsTouched = true;
     setTimeout(update, 0);
   });
 
-  // Show only while the Enquiry section is on screen
+  // Show whenever the Enquiry section is on screen
   const show = on => {
-    if (done) return;
-    if (on) { guide.hidden = false; requestAnimationFrame(() => guide.classList.add('in')); }
+    if (on) { update(); guide.hidden = false; requestAnimationFrame(() => guide.classList.add('in')); }
     else guide.classList.remove('in');
   };
   new IntersectionObserver(es => es.forEach(e => show(e.isIntersecting)), { threshold: 0.12 }).observe(sec);
@@ -521,11 +535,9 @@ window.qfbUpdateTariffs = () => { updateRoomPrices(); updateStay(); };
   setOpen(!matchMedia('(max-width: 1299px)').matches);
   toggle.addEventListener('click', () => setOpen(!guide.classList.contains('open')));
 
-  // Gone once the enquiry is sent
-  const finish = () => { done = true; sessionStorage.setItem(KEY, '1'); guide.classList.remove('in'); setTimeout(() => guide.hidden = true, 400); };
-  // Only once the enquiry really went out: not when the robot box still needs a tick,
-  // the email failed, or the guest was asked to wait
-  window.qfbGuideFinish = finish;
+  // Called only once an enquiry really went out (email or WhatsApp): show "sent", stay on screen
+  window.qfbGuideFinish = () => { sent = true; nightsTouched = false; update(); };
+  window.qfbGuideUpdate = update;
   update();
 })();
 
@@ -660,6 +672,7 @@ function enqGuardApply() {
   document.getElementById('wa-send').hidden = quiet;
   document.documentElement.classList.toggle('wa-closed', quiet);
   document.documentElement.classList.toggle('enq-quiet', quiet);
+  if (window.qfbGuideUpdate) window.qfbGuideUpdate();
   const cur = document.getElementById('enq-guard-note');
   if (quiet) enqGuardNote('<span class="q-line">For a quick reply, please call us, or send your enquiry from your own mobile on WhatsApp or from your own email:</span>'
     + '<a class="btn q-call" href="tel:+918310516238"><svg class="ic"><use href="#i-phone"/></svg>Call Now</a>'
