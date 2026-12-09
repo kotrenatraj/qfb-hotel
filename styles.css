@@ -1393,3 +1393,11 @@ h2 { font-size: clamp(1.45rem, 1.1rem + 1.5vw, 2.05rem) !important; letter-spaci
 .contact-form .guest-fields .phone-wrap input::placeholder { font-weight: 400; letter-spacing: 0; }
 .contact-form .cc-pick select { position: absolute; inset: 0; width: 100% !important; height: 100%; min-height: 0 !important;
   opacity: 0; cursor: pointer; padding: 0 !important; border: 0 !important; font-size: 16px !important; }
+
+/* Labels centred over their own boxes (date label over the date box, not the ✕) */
+.contact-form .form-stay .stay-field { align-items: stretch !important; }
+.contact-form .form-stay .stay-field .rf-label { text-align: center !important; margin: 0 0 .3rem !important; }
+.contact-form .form-stay .stay-field:first-child .rf-label { padding-right: calc(var(--clear-w, 40px) + .4rem); }
+.contact-form .form-stay .clear-btn { width: var(--clear-w, 40px); min-width: var(--clear-w, 40px) !important; padding: 0 !important; }
+.contact-form .form-stay .date-wrap { gap: .4rem !important; }
+@media (max-width: 760px) { .contact-form .form-stay { --clear-w: 34px; } }
