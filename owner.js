@@ -248,10 +248,11 @@ function galleryButton(full, thumb, alt, extra = {}) {
 
 async function loadContent() {
   const { db, doc, getDoc, getDocs, collection, query, orderBy } = fb;
-  const [contentSnap, imgSnap, galSnap] = await Promise.all([
+  // Gallery photos are large, so start that download now but apply the small page settings first
+  const galPromise = getDocs(query(collection(db, 'gallery'), orderBy('order')));
+  const [contentSnap, imgSnap] = await Promise.all([
     getDoc(doc(db, 'site', 'content')),
-    getDocs(collection(db, 'images')),
-    getDocs(query(collection(db, 'gallery'), orderBy('order')))
+    getDocs(collection(db, 'images'))
   ]);
   if (contentSnap.exists()) {
     const d = contentSnap.data();
@@ -270,12 +271,27 @@ async function loadContent() {
   const grid = $('#gallery-grid');
   saved.hiddenGallery.forEach(path => $$(`button[data-full="${CSS.escape(path)}"]`, grid).forEach(b => b.remove()));
   saved.hiddenRooms.forEach(key => $$(`.rf-media [data-edit-img="${key}"]`).forEach(img => img.closest('button')?.remove()));
+  updateRoomMedia();
+  // Remember what is hidden, so the next visit hides it before anything is drawn
+  try { localStorage.setItem('qfbHidden', JSON.stringify({ rooms: saved.hiddenRooms, gallery: saved.hiddenGallery })); } catch (e) {}
+  document.documentElement.classList.remove('rooms-loading');
+
+  const galSnap = await galPromise;
   galSnap.forEach(s => {
     const d = s.data();
     albumGrid(d.album).appendChild(galleryButton(d.full, d.thumb, d.alt, { gid: s.id, album: d.album || '' }));
   });
   updateFoodPhotos();
   loadMenu().catch(err => console.warn('Menu load failed', err));
+}
+
+// Standard Room card: drop the photo column when every room photo has been removed
+function updateRoomMedia() {
+  const media = $('.rf-media');
+  if (!media) return;
+  const empty = !$('button[data-full]', media);
+  media.hidden = empty;
+  media.closest('.room-feature')?.classList.toggle('no-media', empty);
 }
 
 // ---------- Image compression (keeps each photo small) ----------
@@ -560,7 +576,7 @@ document.addEventListener('click', async e => {
     else if (b.dataset.tmp) pending.adds = pending.adds.filter(a => a.tmp !== b.dataset.tmp);
     else if (roomKey) { pending.delRooms.add(roomKey); delete pending.images[roomKey]; }
     else pending.delStatic.add(b.dataset.full);
-    b.remove(); updateFoodPhotos(); refreshToolbar(); toast('Photo removed. Press Save to confirm.');
+    b.remove(); updateFoodPhotos(); updateRoomMedia(); refreshToolbar(); toast('Photo removed. Press Save to confirm.');
     return;
   }
   const mv = e.target.closest('.g-move');
@@ -757,7 +773,7 @@ $$('[data-owner-signin]').forEach(b => b.addEventListener('click', e => {
     await loadFirebase();
     await loadContent();
   } catch (err) { console.warn('Content load failed', err); }
-  document.documentElement.classList.remove('content-loading');
+  document.documentElement.classList.remove('content-loading', 'rooms-loading');
   fb.onAuthStateChanged(fb.auth, async user => {
     if (!user) return;
     if (user.email?.toLowerCase() !== OWNER_EMAIL || !user.emailVerified) {
