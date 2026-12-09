@@ -1118,7 +1118,8 @@ h2 { font-size: clamp(1.45rem, 1.1rem + 1.5vw, 2.05rem) !important; letter-spaci
 @media (max-width: 760px) {
   .about-text p, .rf-body > p, .extra-p, .custom-section .section-head > p:not(.inline-list), .contact-info .lead { text-align: left !important; hyphens: manual; -webkit-hyphens: manual; }
   /* Date box wide enough to show the full date */
-  .date-wrap input { width: 140px !important; }
+  .date-wrap input { width: 132px !important; }
+  .stay { gap: .4rem !important; }
   /* Footer links: tidy, evenly wrapped */
   .footer-links { display: flex; flex-wrap: wrap; justify-content: center; gap: .1rem .9rem !important; max-width: 300px; margin-inline: auto; }
   .footer-links a { padding: .3rem 0; font-size: .8rem; }
@@ -1135,3 +1136,93 @@ h2 { font-size: clamp(1.45rem, 1.1rem + 1.5vw, 2.05rem) !important; letter-spaci
 
 /* Softer, consistent field placeholders */
 .contact-form ::placeholder { color: #b3a8a2; opacity: 1; }
+
+/* Eye-catching "Occupancy & Tariff" badges (room card + enquiry form) */
+.rf-label.tariff-badge {
+  display: inline-flex !important; align-items: center; gap: .45rem;
+  align-self: center; margin: .5rem auto .75rem !important; width: max-content; max-width: 100%;
+  padding: .38rem 1rem .38rem .4rem; border-radius: 999px;
+  background: linear-gradient(135deg, var(--maroon) 0%, #9a2a24 100%);
+  color: #fff !important; font-size: .74rem !important; font-weight: 700; letter-spacing: .12em;
+  text-transform: uppercase; white-space: nowrap;
+  box-shadow: 0 6px 16px rgba(123,28,28,.25), 0 0 0 3px rgba(201,164,106,.28);
+  position: relative;
+}
+.tariff-badge .tb-ic {
+  display: grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%;
+  background: linear-gradient(180deg, #e2c48f, var(--gold)); color: var(--maroon-dark);
+  font-size: .85rem; font-weight: 800; letter-spacing: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tariff-badge::after { content: ""; position: absolute; inset: -3px; border-radius: inherit; box-shadow: 0 0 0 0 rgba(201,164,106,.55); animation: tb-pulse 2.6s ease-out infinite; pointer-events: none; }
+  @keyframes tb-pulse { 0% { box-shadow: 0 0 0 0 rgba(201,164,106,.55); } 70%, 100% { box-shadow: 0 0 0 10px rgba(201,164,106,0); } }
+}
+@media (max-width: 760px) {
+  .rf-label.tariff-badge { font-size: .68rem !important; letter-spacing: .1em; padding: .32rem .85rem .32rem .35rem; }
+  .tariff-badge .tb-ic { width: 1.4rem; height: 1.4rem; font-size: .78rem; }
+}
+
+/* =========================================================
+   3D finish: raised buttons, badges, chips and tariff boxes
+   (light from above: top highlight, darker bottom edge,
+   presses down when tapped). Visual only.
+   ========================================================= */
+.btn {
+  position: relative;
+  background-image: linear-gradient(180deg, rgba(255,255,255,.18) 0%, rgba(255,255,255,0) 55%, rgba(0,0,0,.08) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.35),
+    inset 0 -2px 0 rgba(0,0,0,.18),
+    0 3px 0 var(--btn-edge, #4a0f0f),
+    0 6px 14px rgba(60,20,20,.22) !important;
+  transform: translateY(0);
+  transition: transform .12s ease, box-shadow .12s ease, background-color .2s, color .2s, border-color .2s !important;
+  text-shadow: 0 1px 0 rgba(0,0,0,.18);
+}
+.btn:hover { transform: translateY(-1px) !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.35), inset 0 -2px 0 rgba(0,0,0,.18), 0 4px 0 var(--btn-edge, #4a0f0f), 0 10px 20px rgba(60,20,20,.25) !important; }
+.btn:active { transform: translateY(3px) !important; box-shadow: inset 0 2px 4px rgba(0,0,0,.25), 0 0 0 var(--btn-edge, #4a0f0f), 0 2px 4px rgba(60,20,20,.2) !important; }
+.btn { --btn-edge: #4a0f0f; background-color: var(--maroon); }
+.btn-gold { --btn-edge: #8f6c38; background-color: var(--gold); background-image: linear-gradient(180deg, #ecd3a3 0%, #d2ae74 45%, #b9924f 100%) !important; text-shadow: 0 1px 0 rgba(255,255,255,.35); color: #2a1a0c !important; }
+.btn-gold:hover { color: #2a1a0c !important; }
+.btn-ghost { --btn-edge: rgba(0,0,0,.45); background-color: rgba(255,255,255,.12) !important; background-image: linear-gradient(180deg, rgba(255,255,255,.22), rgba(255,255,255,.04)) !important; }
+.btn-ghost:hover { color: #fff !important; background-color: rgba(255,255,255,.2) !important; }
+.btn-outline-dark, .btn-wa { --btn-edge: #d9c6b0; background-color: #fff !important; background-image: linear-gradient(180deg, #ffffff 0%, #fbf6f0 100%) !important; text-shadow: none; }
+.btn-wa { --btn-edge: #1f9e55; }
+.btn-outline-dark:hover { color: var(--maroon) !important; }
+.btn-wa:hover { color: #128c4a !important; }
+
+/* Occupancy & Tariff badges: embossed */
+.rf-label.tariff-badge {
+  background: linear-gradient(180deg, #a3342d 0%, var(--maroon) 55%, #5e1414 100%) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.3), inset 0 -2px 0 rgba(0,0,0,.25), 0 3px 0 #3f0c0c, 0 8px 18px rgba(123,28,28,.3), 0 0 0 3px rgba(201,164,106,.3) !important;
+  text-shadow: 0 1px 1px rgba(0,0,0,.35);
+}
+.tariff-badge .tb-ic { background: radial-gradient(circle at 35% 30%, #fbe9c4 0%, #e0bf86 45%, #b08a4f 100%) !important; box-shadow: inset 0 -1px 2px rgba(0,0,0,.25), 0 1px 2px rgba(0,0,0,.3); text-shadow: 0 1px 0 rgba(255,255,255,.5); }
+
+/* Tariff boxes: raised tiles; the selected one looks pressed in */
+.tariff-card {
+  background: linear-gradient(180deg, #ffffff 0%, #fbf6f0 100%) !important;
+  box-shadow: inset 0 1px 0 #fff, 0 3px 0 #e3d4c2, 0 6px 14px rgba(60,20,20,.08) !important;
+  transition: transform .12s, box-shadow .12s, border-color .2s !important;
+}
+.contact-form .tariff-card:hover { transform: translateY(-1px); }
+.tariff-card.selected {
+  background: linear-gradient(180deg, #f6e4e1 0%, #fdf3f1 100%) !important;
+  box-shadow: inset 0 2px 5px rgba(123,28,28,.18), 0 0 0 1.5px var(--maroon) inset, 0 1px 0 #e3d4c2 !important;
+  transform: translateY(2px);
+}
+
+/* Small labels and chips: subtle raised pills */
+.room-tags li { background: linear-gradient(180deg, #fff, #f6efe6) !important; box-shadow: inset 0 1px 0 #fff, 0 1px 0 #e3d4c2, 0 2px 4px rgba(60,20,20,.06); }
+.hero-chip { box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 2px 0 rgba(0,0,0,.25), 0 6px 14px rgba(0,0,0,.2); background-image: linear-gradient(180deg, rgba(255,255,255,.2), rgba(255,255,255,.06)); }
+
+/* Nights stepper, clear button: raised controls */
+.nights, .clear-btn, .clear-dates { background: linear-gradient(180deg, #fff, #f8f1e9) !important; box-shadow: inset 0 1px 0 #fff, 0 2px 0 #e3d4c2, 0 4px 10px rgba(60,20,20,.06); }
+.clear-btn:active, .n-btn:active { transform: translateY(1px); }
+
+/* Phone quick-action bar: raised Enquiry key */
+@media (max-width: 760px) {
+  .mobile-bar .mb-book { background: linear-gradient(180deg, #a3342d 0%, var(--maroon) 55%, #5e1414 100%) !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.25), inset 0 -2px 0 rgba(0,0,0,.25); text-shadow: 0 1px 1px rgba(0,0,0,.3); }
+}
+@media (prefers-reduced-motion: reduce) { .btn, .tariff-card { transition: none !important; } }
+.btn:not(.btn-gold):not(.btn-ghost):not(.btn-outline-dark):not(.btn-wa):hover { background-color: var(--maroon-dark); background-image: linear-gradient(180deg, rgba(255,255,255,.18) 0%, rgba(255,255,255,0) 55%, rgba(0,0,0,.08) 100%); }
