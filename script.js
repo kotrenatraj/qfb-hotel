@@ -136,7 +136,7 @@ const enquiryText = () => {
   const f = enqData();
   const stay = !!f.get('checkin'); // the estimate is only shown to the guest, never sent
   return [
-    `Hello QFB Hotel, I would like to enquire about ${rooms > 1 ? rooms + ' rooms' : 'a room'}.`,
+    'Hello QFB Hotel, I would like to make a booking enquiry.',
     f.get('name') && `Name: ${f.get('name')}`,
     f.get('phone') && `Phone: ${f.get('phone')}`,
     f.get('email') && `Email: ${f.get('email')}`,
