@@ -133,25 +133,50 @@ form.elements.checkin2.min = today;
 // No automated sending: the guest taps the hotel's WhatsApp number or email (in the form and in
 // the hourglass). Both open with only what the guest has actually entered on this page:
 // contact details, dates, guests and message (not the estimate, which is for the guest only).
-const enquiryText = () => {
-  const f = enqData();
-  const stay = !!f.get('checkin'); // the estimate is only shown to the guest, never sent
-  return [
-    'Hello QFB Hotel, I would like to make a booking enquiry.',
-    f.get('name') && `Name: ${f.get('name')}`,
-    f.get('phone') && `Phone: ${f.get('phone')}`,
-    f.get('email') && `Email: ${f.get('email')}`,
-    stay && `Check-in: ${f.get('checkin')}`,
-    nights > 0 && `Nights: ${nights}`,
-    stay && f.get('checkout') && `Check-out: ${f.get('checkout')}`,
-    (stay || rooms > 1) && `Rooms: ${rooms}`,
-    stay2On() && f.get('checkin2') && `Second stay: check-in ${f.get('checkin2')}${nights2 ? `, ${nights2} ${nights2 === 1 ? 'night' : 'nights'}, check-out ${addDays(f.get('checkin2'), nights2)}` : ''}, ${rooms2} ${rooms2 === 1 ? 'room' : 'rooms'}`,
-    ...Array.from({ length: MAX_GUEST_ROWS }, (_, k) => k + 1).map(i => (f.get(`guest${i}_name`) || f.get(`guest${i}_mobile`)) && `${roomCount() > 1 ? `Room ${i} guest` : `Guest ${i}`}: ${f.get(`guest${i}_name`) || '-'}${f.get(`guest${i}_mobile`) ? ` (${f.get(`guest${i}_mobile`)})` : ''}`),
-    f.get('message') && `Message: ${f.get('message')}`
-  ].filter(Boolean).join('\n');
+// e.g. "Wed, 16 Dec 2026"
+const longDate = iso => {
+  const d = new Date(iso + 'T00:00:00');
+  return `${d.toLocaleDateString('en-GB', { weekday: 'short' })}, ${d.getDate()} ${d.toLocaleDateString('en-GB', { month: 'short' })} ${d.getFullYear()}`;
 };
-const waUrl = () => `https://wa.me/918310516238?text=${encodeURIComponent(enquiryText())}`;
-const mailUrl = () => 'mailto:qfbhotel@gmail.com?subject=' + encodeURIComponent('Room enquiry') + '&body=' + encodeURIComponent(enquiryText());
+// kind 'wa' uses WhatsApp *bold* headings; 'mail' is plain text
+const enquiryText = (kind = 'wa') => {
+  const f = enqData();
+  // emoji stays outside the *bold* marks so WhatsApp still bolds the words
+  const h = t => { const [ic, ...w] = t.split(' '); return kind === 'wa' ? `${ic} *${w.join(' ')}*` : `${ic} ${w.join(' ').toUpperCase()}`; };
+  const LINE = '────────────';
+  const sections = [];
+  const add = (title, lines) => { lines = lines.filter(Boolean); if (lines.length) sections.push([h(title), ...lines].join('\n')); };
+  add('👤 Contact', [
+    f.get('name') && `Name: ${f.get('name')}`,
+    f.get('phone') && `Mobile: ${f.get('phone')}`,
+    f.get('email') && `Email: ${f.get('email')}`
+  ]);
+  const ci = f.get('checkin'), ci2 = stay2On() ? f.get('checkin2') : '';
+  add(ci2 ? '📅 Stay 1' : '📅 Stay', [
+    ci && `Check-in: ${longDate(ci)}`,
+    nights > 0 && `Nights: ${nights}`,
+    ci && nights > 0 && `Check-out: ${longDate(addDays(ci, nights))}`,
+    (ci || rooms > 1) && `Rooms: ${rooms}`
+  ]);
+  if (ci2) add('📅 Stay 2', [
+    `Check-in: ${longDate(ci2)}`,
+    nights2 > 0 && `Nights: ${nights2}`,
+    nights2 > 0 && `Check-out: ${longDate(addDays(ci2, nights2))}`,
+    `Rooms: ${rooms2}`
+  ]);
+  const perRoom = roomCount() > 1;
+  add(perRoom ? '🛏️ Guests (one per room)' : '🛏️ Guests', Array.from({ length: MAX_GUEST_ROWS }, (_, k) => k + 1).map(i => {
+    const n = f.get(`guest${i}_name`), m = f.get(`guest${i}_mobile`);
+    return (n || m) && `${perRoom ? 'Room' : 'Guest'} ${i}: ${n || '-'}${m ? ` (${m})` : ''}`;
+  }));
+  add('💬 Message', [f.get('message')]);
+  const hello = 'Hello QFB Hotel 👋\nI would like to make a booking enquiry.';
+  if (!sections.length) return `${hello}\n\nThank you!`;
+  // each section starts under a thin line, and one more line closes the list
+  return `${hello}\n\n${sections.map(s => `${LINE}\n${s}`).join('\n')}\n${LINE}\nThank you!`;
+};
+const waUrl = () => `https://wa.me/918310516238?text=${encodeURIComponent(enquiryText('wa'))}`;
+const mailUrl = () => 'mailto:qfbhotel@gmail.com?subject=' + encodeURIComponent('Booking enquiry') + '&body=' + encodeURIComponent(enquiryText('mail'));
 document.querySelectorAll('.egc-mail').forEach(a => a.addEventListener('click', () => { a.href = mailUrl(); if (window.qfbGuideOpened) window.qfbGuideOpened(); }));
 document.querySelectorAll('.egc-num').forEach(a => a.addEventListener('click', () => { a.href = waUrl(); if (window.qfbGuideOpened) window.qfbGuideOpened(); }));
 // Pressing Enter in a field does nothing (there is no automated sending)
