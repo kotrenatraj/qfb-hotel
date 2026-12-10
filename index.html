@@ -21,7 +21,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="preload" as="image" href="images/hero-mobile.jpg" media="(max-width: 760px)">
   <link rel="preload" as="image" href="images/hero.jpg" media="(min-width: 761px)">
-  <link rel="stylesheet" href="styles.css?v=202612101600">
+  <link rel="stylesheet" href="styles.css?v=202612101902">
 </head>
 <body>
 
@@ -210,7 +210,37 @@
               <button type="button" class="n-btn" data-r="1" aria-label="One room more">+</button>
             </div>
           </div>
-          <p class="stay-note">Staying on other dates too? Mention them in the Message box below.</p>
+        </div>
+        <div class="stay2-q" role="group" aria-label="Staying on other dates too?">
+          <span>Staying on other dates too?</span>
+          <button type="button" class="yn" data-yn="yes" aria-pressed="false">Yes</button>
+          <button type="button" class="yn on" data-yn="no" aria-pressed="true">No</button>
+        </div>
+        <div class="stay form-stay stay2" id="stay2" hidden>
+          <span class="stay2-title">Second stay</span>
+          <div class="stay-field">
+            <span class="rf-label">Check-in date</span>
+            <div class="date-wrap">
+              <input type="date" name="checkin2" id="form-checkin2" autocomplete="off" aria-label="Second stay check-in date">
+              <button type="button" class="clear-btn" id="form-clear2" aria-label="Clear second stay check-in date" title="Clear date">✕</button>
+            </div>
+          </div>
+          <div class="stay-field">
+            <span class="rf-label">Nights</span>
+            <div class="nights" role="group" aria-label="Second stay nights">
+              <button type="button" class="n-btn" data-n2="-1" aria-label="One night less">−</button>
+              <span class="n-val blank"><output id="nights2"></output> <span id="nights2-label"></span></span>
+              <button type="button" class="n-btn" data-n2="1" aria-label="One night more">+</button>
+            </div>
+          </div>
+          <div class="stay-field rooms-field">
+            <span class="rf-label">Rooms</span>
+            <div class="nights rooms" role="group" aria-label="Second stay rooms">
+              <button type="button" class="n-btn" data-r2="-1" aria-label="One room less">−</button>
+              <span class="n-val"><output id="room-count2">1</output> <span id="room-count2-label">room</span></span>
+              <button type="button" class="n-btn" data-r2="1" aria-label="One room more">+</button>
+            </div>
+          </div>
         </div>
         <input type="hidden" name="checkout">
         <div class="form-estimate" id="form-estimate" aria-live="polite"></div>
@@ -359,7 +389,7 @@
     <button class="lb-next" aria-label="Next photo">&#8250;</button>
   </div>
 
-  <script src="script.js?v=202612101800"></script>
+  <script src="script.js?v=202612101900"></script>
   <script type="module" src="owner.js?v=202612100100"></script>
 </body>
 </html>

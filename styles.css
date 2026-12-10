@@ -1487,3 +1487,16 @@ a.egc-num:hover { background: #f6e0dc !important; }
 .contact-form .form-stay .rooms-field .rf-label { text-align: center !important; }
 .contact-form .form-stay .rooms { width: auto !important; }
 .contact-form .form-stay .rooms-field { grid-column: 1 / -1; align-items: center !important; }
+
+/* "Staying on other dates too?" Yes / No, and the second stay block */
+.contact-form > .stay2-q { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .45rem .6rem;
+  margin: .1rem 0 0; font-size: .88rem; font-weight: 600; color: var(--ink); }
+.stay2-q .yn { min-width: 64px; min-height: 36px; padding: .3rem .95rem; border-radius: 999px; border: 1.5px solid var(--line); background: #fff;
+  color: var(--maroon); font: inherit; font-weight: 700; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.stay2-q .yn.on { color: #fff; border-color: #7b1c1c; background: linear-gradient(180deg, #a8312c 0%, #7b1c1c 55%, #5e1414 100%); box-shadow: 0 2px 0 #3d0b0b; }
+.contact-form > .stay2 { border: 1.5px dashed var(--line); border-radius: 14px; padding: .7rem .7rem .8rem; background: #fdfaf6; }
+.contact-form > .stay2[hidden] { display: none !important; }
+.contact-form .stay2 .stay2-title { grid-column: 1 / -1; text-align: center; font-size: .74rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--maroon); }
+.form-estimate .fe-sub span { font-weight: 700; color: var(--maroon); font-size: .8rem; letter-spacing: .04em; text-transform: uppercase; margin-top: .35rem; }
+.form-estimate .fe-both { border-top: 2px solid var(--maroon) !important; margin-top: .3rem; }
+@media (max-width: 760px) { .contact-form > .stay2-q > span { flex-basis: 100%; text-align: center; } }
