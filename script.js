@@ -136,7 +136,7 @@ const enquiryText = () => {
     f.get('phone') && `Phone: ${f.get('phone')}`,
     f.get('email') && `Email: ${f.get('email')}`,
     stay && `Check-in: ${f.get('checkin')}`,
-    stay && `Nights: ${nights}`,
+    nights > 0 && `Nights: ${nights}`,
     stay && f.get('checkout') && `Check-out: ${f.get('checkout')}`,
     ...[1, 2, 3].map(i => (f.get(`guest${i}_name`) || f.get(`guest${i}_mobile`)) && `Guest ${i}: ${f.get(`guest${i}_name`) || '-'} (${f.get(`guest${i}_mobile`) || '-'})`),
     f.get('message') && `Message: ${f.get('message')}`
@@ -193,7 +193,7 @@ function inWords(amount) {
 }
 
 let selectedOcc = 'single';
-let nights = 1;
+let nights = 0; // 0 = not chosen yet (shown blank until the guest presses +)
 
 // Standard Room buttons: choosing one also chooses it in Send an Enquiry
 function selectOcc(o) {
@@ -234,7 +234,7 @@ document.querySelectorAll('.n-btn').forEach(b => b.addEventListener('click', () 
 
 // ---------- Live tariff + total inside the enquiry form ----------
 const isoDate = x => { const z = new Date(x.getTime() - x.getTimezoneOffset() * 60000); return z.toISOString().split('T')[0]; };
-function formNights() { return form.elements.checkin.value ? nights : 0; }
+function formNights() { return form.elements.checkin.value && nights > 0 ? nights : 0; }
 function updateEstimate() {
   const box = document.getElementById('form-estimate');
   const field = document.getElementById('estimate-field');
@@ -255,7 +255,7 @@ function updateEstimate() {
     html += `<p class="fe-words">${inWords(grand)}</p>`;
     text += ` | ${n} night(s): ${inr(base, base % 1 !== 0)} without GST, ${inr(grand, grand % 1 !== 0)} with GST (${inWords(grand)})`;
   } else {
-    html += `<p class="fe-hint">Choose your check-in date to see the check-out date and total.</p>`;
+    html += `<p class="fe-hint">${form.elements.checkin.value ? 'Press + to choose the number of nights and see the check-out date and total.' : nights > 0 ? 'Choose your check-in date to see the check-out date and total.' : 'Choose your check-in date and number of nights to see the check-out date and total.'}</p>`;
   }
   box.innerHTML = html;
   box.hidden = false;
@@ -263,24 +263,25 @@ function updateEstimate() {
 }
 form.elements.occupancy.addEventListener('change', updateEstimate);
 form.elements.checkin.addEventListener('change', updateStay);
-form.addEventListener('reset', () => setTimeout(() => { setNights(1); updateStay(); }, 0));
+form.addEventListener('reset', () => setTimeout(() => { setNights(0); updateStay(); }, 0));
 
 // ---------- Stay picker in the enquiry form: check-in date + nights ----------
 const addDays = (iso, n) => { const d = new Date(iso + 'T00:00:00'); d.setDate(d.getDate() + n); return isoDate(d); };
 const niceDate = iso => new Date(iso + 'T00:00:00').toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
 function setNights(n) {
-  nights = Math.min(90, Math.max(1, n));
-  document.getElementById('nights').textContent = nights;
-  document.getElementById('nights-label').textContent = nights === 1 ? 'night' : 'nights';
+  nights = Math.min(90, Math.max(0, n)); // − from 1 night goes back to blank
+  document.getElementById('nights').textContent = nights || '';
+  document.getElementById('nights-label').textContent = !nights ? '' : nights === 1 ? 'night' : 'nights';
+  document.getElementById('nights').closest('.n-val').classList.toggle('blank', !nights);
 }
 function updateStay() {
   const ci = form.elements.checkin.value;
-  form.elements.checkout.value = ci ? addDays(ci, nights) : '';
+  form.elements.checkout.value = ci && nights ? addDays(ci, nights) : '';
   updateEstimate();
 }
 document.getElementById('form-clear').addEventListener('click', () => { form.elements.checkin.value = ''; updateStay(); });
 // "Send an Enquiry" links (hero, menu bar) just scroll to the form; never remember old dates
-function clearRememberedDates() { form.elements.checkin.value = ''; updateStay(); }
+function clearRememberedDates() { form.elements.checkin.value = ''; setNights(0); updateStay(); }
 window.addEventListener('pageshow', clearRememberedDates);
 updateStay();
 updateRoomPrices();
@@ -325,7 +326,6 @@ window.qfbUpdateTariffs = () => { updateRoomPrices(); updateStay(); };
   const toggle = document.getElementById('eg-toggle');
   const title = guide.querySelector('.eg-titles strong');
   const labels = { details: 'Your details', occ: 'Choose occupancy', date: 'Pick check-in date', nights: 'Set number of nights' };
-  let nightsTouched = false;
   let opened = false;
 
   const ok = n => form.elements[n] && form.elements[n].value.trim() && form.elements[n].checkValidity();
@@ -333,7 +333,7 @@ window.qfbUpdateTariffs = () => { updateRoomPrices(); updateStay(); };
     details: ok('name') && ok('phone') && ok('email'),
     occ: !!form.elements.occupancy.value,
     date: !!form.elements.checkin.value,
-    nights: !!form.elements.checkin.value || nightsTouched
+    nights: nights > 0
   });
   const update = () => {
     const st = state();
@@ -358,7 +358,6 @@ window.qfbUpdateTariffs = () => { updateRoomPrices(); updateStay(); };
   form.addEventListener('input', () => { opened = false; });
   ['input', 'change'].forEach(ev => form.addEventListener(ev, () => setTimeout(update, 0)));
   form.addEventListener('click', e => {
-    if (e.target.closest('.n-btn')) nightsTouched = true;
     setTimeout(update, 0);
   });
 

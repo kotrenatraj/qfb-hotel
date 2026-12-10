@@ -1478,3 +1478,6 @@ a.egc-num:hover { background: #f6e0dc !important; }
 
 /* Desktop side card: let the step line wrap instead of cutting it off */
 @media (min-width: 1300px) { .eg-titles span { white-space: normal; } }
+
+/* Nights start blank until + is pressed; keep the picker the same width */
+.stay .n-val.blank { min-width: 4.6em; }
