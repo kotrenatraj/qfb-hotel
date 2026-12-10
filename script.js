@@ -125,20 +125,19 @@ form.elements.checkin.min = today;
 
 // ---------- Enquiry form ----------
 // No automated sending: the guest taps the hotel's WhatsApp number or email (in the form and in
-// the hourglass). Both open with only what the guest has actually entered on this page.
+// the hourglass). Both open with only what the guest has actually entered on this page:
+// contact details, dates, guests and message (not the estimate, which is for the guest only).
 const enquiryText = () => {
   const f = enqData();
-  const stay = !!f.get('checkin'); // occupancy and estimate only once a check-in date is picked
+  const stay = !!f.get('checkin'); // the estimate is only shown to the guest, never sent
   return [
     'Hello QFB Hotel, I would like to enquire about a room.',
     f.get('name') && `Name: ${f.get('name')}`,
     f.get('phone') && `Phone: ${f.get('phone')}`,
     f.get('email') && `Email: ${f.get('email')}`,
     stay && `Check-in: ${f.get('checkin')}`,
+    stay && `Nights: ${nights}`,
     stay && f.get('checkout') && `Check-out: ${f.get('checkout')}`,
-    stay && 'Room: Standard Room',
-    stay && `Occupancy: ${f.get('occupancy')}`,
-    stay && f.get('estimate') && `Estimate: ${f.get('estimate')}`,
     ...[1, 2, 3].map(i => (f.get(`guest${i}_name`) || f.get(`guest${i}_mobile`)) && `Guest ${i}: ${f.get(`guest${i}_name`) || '-'} (${f.get(`guest${i}_mobile`) || '-'})`),
     f.get('message') && `Message: ${f.get('message')}`
   ].filter(Boolean).join('\n');
@@ -355,8 +354,8 @@ window.qfbUpdateTariffs = () => { updateRoomPrices(); updateStay(); };
       title.textContent = 'Get your estimate';
       now.textContent = all ? 'All set · ready to send' : `Step ${steps.findIndex(l => l.dataset.step === current) + 1} of ${steps.length} · ${labels[current]}`;
       foot.innerHTML = all
-        ? 'Your estimate is shown under the dates. Tap the <b>WhatsApp</b> number or <b>email</b> to send it to us.'
-        : 'Your estimate (tariff + GST) appears right under the dates. Then tap the <b>WhatsApp</b> number or <b>email</b> to send it to us.';
+        ? 'Your estimate is shown under the dates. Tap the <b>WhatsApp</b> number or <b>email</b> to send us your booking details.'
+        : 'Your estimate (tariff + GST) appears right under the dates. Then tap the <b>WhatsApp</b> number or <b>email</b> to send us your booking details.';
     }
   };
   // Back to the steps as soon as the guest changes anything
