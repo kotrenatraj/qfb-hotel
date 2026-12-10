@@ -177,8 +177,20 @@ const enquiryText = (kind = 'wa') => {
 };
 const waUrl = () => `https://wa.me/918310516238?text=${encodeURIComponent(enquiryText('wa'))}`;
 const mailUrl = () => 'mailto:qfbhotel@gmail.com?subject=' + encodeURIComponent('Booking enquiry') + '&body=' + encodeURIComponent(enquiryText('mail'));
-document.querySelectorAll('.egc-mail').forEach(a => a.addEventListener('click', () => { a.href = mailUrl(); if (window.qfbGuideOpened) window.qfbGuideOpened(); }));
-document.querySelectorAll('.egc-num').forEach(a => a.addEventListener('click', () => { a.href = waUrl(); if (window.qfbGuideOpened) window.qfbGuideOpened(); }));
+// A mobile number that was typed in but isn't valid (Your Mobile or a guest's) stops the tap:
+// WhatsApp / email don't open, the page goes to that box and shows what's wrong.
+const badMobile = () => [phoneIn, ...form.querySelectorAll('#guest-rows input[type=tel]')].find(i => i.value.trim() && !i.checkValidity());
+const stopIfBadMobile = e => {
+  const bad = badMobile();
+  if (!bad) return false;
+  e.preventDefault();
+  bad.dispatchEvent(new Event('invalid'));
+  bad.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  bad.focus({ preventScroll: true });
+  return true;
+};
+document.querySelectorAll('.egc-mail').forEach(a => a.addEventListener('click', e => { if (stopIfBadMobile(e)) return; a.href = mailUrl(); if (window.qfbGuideOpened) window.qfbGuideOpened(); }));
+document.querySelectorAll('.egc-num').forEach(a => a.addEventListener('click', e => { if (stopIfBadMobile(e)) return; a.href = waUrl(); if (window.qfbGuideOpened) window.qfbGuideOpened(); }));
 // Pressing Enter in a field does nothing (there is no automated sending)
 form.addEventListener('submit', e => e.preventDefault());
 
