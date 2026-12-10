@@ -367,12 +367,16 @@ window.qfbUpdateTariffs = () => { updateRoomPrices(); updateStay(); };
     setTimeout(update, 0);
   });
 
-  // Show whenever the Enquiry section is on screen
-  const show = on => {
-    if (on) { update(); guide.hidden = false; requestAnimationFrame(() => guide.classList.add('in')); }
+  // Show while the Enquiry section is on screen, and step aside once the guest reaches the
+  // Call now / WhatsApp / email card inside the form (so the two never overlap or repeat)
+  let secOn = false, cardOn = false;
+  const show = () => {
+    if (secOn && !cardOn) { update(); guide.hidden = false; requestAnimationFrame(() => guide.classList.add('in')); }
     else guide.classList.remove('in');
   };
-  new IntersectionObserver(es => es.forEach(e => show(e.isIntersecting)), { threshold: 0.12 }).observe(sec);
+  new IntersectionObserver(es => es.forEach(e => { secOn = e.isIntersecting; show(); }), { threshold: 0.12 }).observe(sec);
+  const card = document.getElementById('enq-send');
+  if (card) new IntersectionObserver(es => es.forEach(e => { cardOn = e.isIntersecting; show(); }), { threshold: 0.25 }).observe(card);
 
   // Collapse / expand (phones start collapsed so the form stays visible)
   const setOpen = o => { guide.classList.toggle('open', o); toggle.setAttribute('aria-expanded', o); };
