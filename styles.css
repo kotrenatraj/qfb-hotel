@@ -1403,25 +1403,20 @@ h2 { font-size: clamp(1.45rem, 1.1rem + 1.5vw, 2.05rem) !important; letter-spaci
 .section-head > p:not(.inline-list), .custom-section .section-head > p:not(.inline-list), .contact-info .lead { text-align-last: center; }
 
 
-/* Emerald green for "Send an Enquiry" (hero) and "Open Menu" */
+/* Maroon for "Send an Enquiry" (hero) and "Open Menu" */
 .hero-actions .btn-gold, #menu-open {
-  --btn-edge: #0a4a3c; background-color: #0f6b56; border-color: #0f6b56 !important; color: #fff !important; text-shadow: 0 1px 0 rgba(0,0,0,.25);
-  background-image: linear-gradient(180deg, #2a9b7f 0%, #13785f 50%, #0d5e4a 100%) !important;
+  --btn-edge: #3d0b0b; background-color: #7b1c1c; border-color: #7b1c1c !important; color: #fff !important; text-shadow: 0 1px 0 rgba(0,0,0,.25);
+  background-image: linear-gradient(180deg, #a8312c 0%, #7b1c1c 55%, #5e1414 100%) !important;
 }
-.hero-actions .btn-gold:hover, #menu-open:hover { color: #fff !important; background-image: linear-gradient(180deg, #33ab8d 0%, #168468 50%, #0f6852 100%) !important; }
+.hero-actions .btn-gold:hover, #menu-open:hover { color: #fff !important; background-image: linear-gradient(180deg, #b8403a 0%, #8a2424 55%, #6a1818 100%) !important; }
 
-/* Small "or email us from your own mail app" link under Send on WhatsApp */
-.contact-form > .mail-alt { grid-column: 1 / -1; margin: -.15rem 0 0; text-align: center; font-size: .85rem; color: var(--muted); }
-.mail-alt a { display: inline-flex; align-items: center; gap: .1rem; color: var(--maroon); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
-.mail-alt a .ic { width: 15px; height: 15px; margin-right: .3em; }
-
-/* WhatsApp buttons in the same emerald green as Send an Enquiry / Open Menu */
+/* WhatsApp buttons in the same maroon as Send an Enquiry / Open Menu */
 .contact-actions a.btn-gold[href^="https://wa.me"] {
-  --btn-edge: #0a4a3c; background-color: #0f6b56; border-color: #0f6b56 !important; color: #fff !important; text-shadow: 0 1px 0 rgba(0,0,0,.25);
-  background-image: linear-gradient(180deg, #2a9b7f 0%, #13785f 50%, #0d5e4a 100%) !important;
+  --btn-edge: #3d0b0b; background-color: #7b1c1c; border-color: #7b1c1c !important; color: #fff !important; text-shadow: 0 1px 0 rgba(0,0,0,.25);
+  background-image: linear-gradient(180deg, #a8312c 0%, #7b1c1c 55%, #5e1414 100%) !important;
 }
-.contact-actions a.btn-gold[href^="https://wa.me"]:hover { color: #fff !important; background-image: linear-gradient(180deg, #33ab8d 0%, #168468 50%, #0f6852 100%) !important; }
-.mobile-bar a[href^="https://wa.me"] { color: #0f6b56; }
+.contact-actions a.btn-gold[href^="https://wa.me"]:hover { color: #fff !important; background-image: linear-gradient(180deg, #b8403a 0%, #8a2424 55%, #6a1818 100%) !important; }
+.mobile-bar a[href^="https://wa.me"] { color: var(--maroon); }
 
 /* Hourglass: hotel contacts, always shown (also when the card is collapsed) */
 .eg-contact { margin: 0 .9rem .75rem; padding: .5rem .6rem; border-radius: 10px; background: #fff; border: 1px solid var(--line);
@@ -1453,19 +1448,30 @@ h2 { font-size: clamp(1.45rem, 1.1rem + 1.5vw, 2.05rem) !important; letter-spaci
 /* Desktop side card is narrow: "Call now" on one line, the number right under it */
 .egc-call b { display: inline-flex; align-items: center; font-weight: 700; }
 @media (min-width: 1300px) {
-  .egc-call { flex-direction: column; white-space: nowrap; padding: .35rem 1.1rem; line-height: 1.25; }
-  .egc-call span { margin: 0; font-size: .8rem; }
+  .enq-guide .egc-call { flex-direction: column; white-space: nowrap; padding: .35rem 1.1rem; line-height: 1.25; }
+  .enq-guide .egc-call span { margin: 0; font-size: .8rem; }
 }
-
-/* Go simple: Send on WhatsApp is the one main button, emerald green, centred */
-.contact-form > #wa-send { grid-column: 1 / -1 !important; justify-self: center !important; width: 280px !important; max-width: 100% !important;
-  margin-top: .3rem; gap: .45rem; font-size: .95rem !important; padding: .75rem 1rem !important; min-height: 46px;
-  --btn-edge: #0a4a3c; background-color: #0f6b56 !important; border-color: #0f6b56 !important; color: #fff !important; text-shadow: 0 1px 0 rgba(0,0,0,.25);
-  background-image: linear-gradient(180deg, #2a9b7f 0%, #13785f 50%, #0d5e4a 100%) !important; }
-.contact-form > #wa-send:hover { color: #fff !important; background-image: linear-gradient(180deg, #33ab8d 0%, #168468 50%, #0f6852 100%) !important; }
-.contact-form > #wa-send .ic { width: 1.15em !important; height: 1.15em !important; margin-right: .2em; }
-@media (max-width: 760px) { .contact-form > #wa-send { width: 250px !important; font-size: .9rem !important; padding: .65rem .8rem !important; } }
 
 /* Hourglass WhatsApp number is a tappable link */
 a.egc-num { text-decoration: none; cursor: pointer; }
 a.egc-num:hover { background: #d9f5e3; }
+
+/* Send card inside the Enquiry form: the hourglass contacts, a little larger */
+.contact-form > .enq-send { grid-column: 1 / -1; margin: .4rem auto 0; padding: 1rem 1rem .9rem; width: 100%; max-width: 460px; gap: .45rem;
+  border-radius: 14px; background: #fbf8f3; }
+.enq-send .egc-call { font-size: .95rem; padding: .5rem 1.2rem; }
+.enq-send .egc-call .ic { width: 17px; height: 17px; }
+.enq-send .egc-urgent { font-size: .78rem; }
+.enq-send .egc-line { font-size: .88rem; padding-top: .55rem; }
+.enq-send .egc-links { gap: .5rem .6rem; }
+.enq-send .egc-num, .enq-send .egc-mail { font-size: .95rem; padding: .45rem .95rem; min-height: 40px; box-shadow: 0 2px 6px rgba(60,20,20,.08); }
+.enq-send .egc-num .ic, .enq-send .egc-mail .ic { width: 18px; height: 18px; }
+.enq-send .egc-mail:hover { background: #fbf1ec; }
+.enq-send .es-hint { font-size: .76rem; color: var(--muted); line-height: 1.4; }
+@media (max-width: 380px) { .enq-send .egc-num, .enq-send .egc-mail { font-size: .88rem; padding: .4rem .75rem; } }
+
+/* Maroon instead of green: WhatsApp number pill and the hourglass "All set" header */
+.egc-num { color: var(--maroon) !important; background: #fbefed !important; border-color: #e8c9c4 !important; }
+a.egc-num:hover { background: #f6e0dc !important; }
+.enq-guide.all-done .eg-head { background: linear-gradient(180deg, #a8312c 0%, #7b1c1c 55%, #5e1414 100%); }
+.enq-guide.all-done .eg-titles span { color: #f6dcd8; }

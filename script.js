@@ -124,42 +124,29 @@ const today = new Date().toISOString().split('T')[0];
 form.elements.checkin.min = today;
 
 // ---------- Enquiry form ----------
-// No automated sending: the guest sends their enquiry themselves, on WhatsApp or from their
-// own mail app. Both open with the form details already filled in.
-const statusEl = document.getElementById('form-status');
-const setStatus = (msg, cls) => { statusEl.textContent = msg; statusEl.className = 'form-status ' + (cls || ''); };
+// No automated sending: the guest taps the hotel's WhatsApp number or email (in the form and in
+// the hourglass). Both open with only what the guest has actually entered on this page.
 const enquiryText = () => {
   const f = enqData();
+  const stay = !!f.get('checkin'); // occupancy and estimate only once a check-in date is picked
   return [
     'Hello QFB Hotel, I would like to enquire about a room.',
     f.get('name') && `Name: ${f.get('name')}`,
     f.get('phone') && `Phone: ${f.get('phone')}`,
     f.get('email') && `Email: ${f.get('email')}`,
-    f.get('checkin') && `Check-in: ${f.get('checkin')}`,
-    f.get('checkout') && `Check-out: ${f.get('checkout')}`,
-    'Room: Standard Room',
-    `Occupancy: ${f.get('occupancy')}`,
-    f.get('estimate') && `Estimate: ${f.get('estimate')}`,
+    stay && `Check-in: ${f.get('checkin')}`,
+    stay && f.get('checkout') && `Check-out: ${f.get('checkout')}`,
+    stay && 'Room: Standard Room',
+    stay && `Occupancy: ${f.get('occupancy')}`,
+    stay && f.get('estimate') && `Estimate: ${f.get('estimate')}`,
     ...[1, 2, 3].map(i => (f.get(`guest${i}_name`) || f.get(`guest${i}_mobile`)) && `Guest ${i}: ${f.get(`guest${i}_name`) || '-'} (${f.get(`guest${i}_mobile`) || '-'})`),
     f.get('message') && `Message: ${f.get('message')}`
   ].filter(Boolean).join('\n');
 };
 const waUrl = () => `https://wa.me/918310516238?text=${encodeURIComponent(enquiryText())}`;
 const mailUrl = () => 'mailto:qfbhotel@gmail.com?subject=' + encodeURIComponent('Room enquiry') + '&body=' + encodeURIComponent(enquiryText());
-const sendWhatsApp = () => window.open(waUrl(), '_blank', 'noopener');
-// The mail-app link and the hourglass WhatsApp number / email open with whatever the guest has filled in
-document.querySelectorAll('#mail-alt-link, .egc-mail').forEach(a => a.addEventListener('click', () => { a.href = mailUrl(); }));
-document.querySelectorAll('.egc-num').forEach(a => a.addEventListener('click', () => { a.href = waUrl(); }));
-
-// Send on WhatsApp: always opens WhatsApp with whatever is filled in (even nothing)
-document.getElementById('wa-send').addEventListener('click', () => {
-  sendWhatsApp();
-  if (window.qfbGuideOpened) window.qfbGuideOpened();
-  setStatus('WhatsApp is opening with your enquiry. Just press send there.', 'ok');
-});
-document.querySelectorAll('#mail-alt-link, .egc-mail, .egc-num').forEach(a => a.addEventListener('click', () => {
-  if (window.qfbGuideOpened) window.qfbGuideOpened();
-}));
+document.querySelectorAll('.egc-mail').forEach(a => a.addEventListener('click', () => { a.href = mailUrl(); if (window.qfbGuideOpened) window.qfbGuideOpened(); }));
+document.querySelectorAll('.egc-num').forEach(a => a.addEventListener('click', () => { a.href = waUrl(); if (window.qfbGuideOpened) window.qfbGuideOpened(); }));
 // Pressing Enter in a field does nothing (there is no automated sending)
 form.addEventListener('submit', e => e.preventDefault());
 
@@ -368,8 +355,8 @@ window.qfbUpdateTariffs = () => { updateRoomPrices(); updateStay(); };
       title.textContent = 'Get your estimate';
       now.textContent = all ? 'All set · ready to send' : `Step ${steps.findIndex(l => l.dataset.step === current) + 1} of ${steps.length} · ${labels[current]}`;
       foot.innerHTML = all
-        ? 'Your estimate is shown under the dates. Tap <b>Send on WhatsApp</b>, or email us from your mail app.'
-        : 'Your estimate (tariff + GST) appears right under the dates. Then tap <b>Send on WhatsApp</b>, or email us from your mail app.';
+        ? 'Your estimate is shown under the dates. Tap the <b>WhatsApp</b> number or <b>email</b> to send it to us.'
+        : 'Your estimate (tariff + GST) appears right under the dates. Then tap the <b>WhatsApp</b> number or <b>email</b> to send it to us.';
     }
   };
   // Back to the steps as soon as the guest changes anything
@@ -380,12 +367,16 @@ window.qfbUpdateTariffs = () => { updateRoomPrices(); updateStay(); };
     setTimeout(update, 0);
   });
 
-  // Show whenever the Enquiry section is on screen
-  const show = on => {
-    if (on) { update(); guide.hidden = false; requestAnimationFrame(() => guide.classList.add('in')); }
+  // Show while the Enquiry section is on screen, and step aside once the guest reaches the
+  // Call now / WhatsApp / email card inside the form (so the two never overlap or repeat)
+  let secOn = false, cardOn = false;
+  const show = () => {
+    if (secOn && !cardOn) { update(); guide.hidden = false; requestAnimationFrame(() => guide.classList.add('in')); }
     else guide.classList.remove('in');
   };
-  new IntersectionObserver(es => es.forEach(e => show(e.isIntersecting)), { threshold: 0.12 }).observe(sec);
+  new IntersectionObserver(es => es.forEach(e => { secOn = e.isIntersecting; show(); }), { threshold: 0.12 }).observe(sec);
+  const card = document.getElementById('enq-send');
+  if (card) new IntersectionObserver(es => es.forEach(e => { cardOn = e.isIntersecting; show(); }), { threshold: 0.25 }).observe(card);
 
   // Collapse / expand (phones start collapsed so the form stays visible)
   const setOpen = o => { guide.classList.toggle('open', o); toggle.setAttribute('aria-expanded', o); };
