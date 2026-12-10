@@ -80,10 +80,15 @@ lb.addEventListener('touchend', e => {
 
 const form = document.getElementById('enquiry-form');
 
-// Guest rows follow occupancy (1, 2 or 3 guests)
+// Guest rows: 1 room follows occupancy (1, 2 or 3 guests); 2+ rooms get one lead guest per room
 const guestRows = document.getElementById('guest-rows');
+const MAX_GUEST_ROWS = 10;
+const roomCount = () => Number(document.getElementById('room-count')?.textContent) || 1;
 const renderGuests = () => {
-  const n = { 'Single occupancy': 1, 'Double occupancy': 2, 'Triple occupancy': 3 }[form.elements.occupancy.value] || 1;
+  const perRoom = roomCount() > 1;
+  const n = perRoom ? roomCount() : ({ 'Single occupancy': 1, 'Double occupancy': 2, 'Triple occupancy': 3 }[form.elements.occupancy.value] || 1);
+  const legend = guestRows.closest('fieldset')?.querySelector('legend');
+  if (legend) legend.innerHTML = perRoom ? 'Guest details <small>(one lead guest for each room)</small>' : 'Guest details <small>(if enquiring for someone else)</small>';
   const old = {};
   guestRows.querySelectorAll('input, select').forEach(i => old[i.name] = i.value);
   guestRows.innerHTML = '';
@@ -92,7 +97,7 @@ const renderGuests = () => {
     row.className = 'guest-row';
     row.innerHTML = `<span class="gn">${i}</span>
       <div class="guest-fields">
-        <input type="text" name="guest${i}_name" placeholder="Guest ${i} name" aria-label="Guest ${i} name" autocomplete="off">
+        <input type="text" name="guest${i}_name" placeholder="${perRoom ? `Room ${i} guest name` : `Guest ${i} name`}" aria-label="${perRoom ? `Room ${i} guest name` : `Guest ${i} name`}" autocomplete="off">
         <span class="phone-wrap"><span class="cc-pick"><span class="cc-face" aria-hidden="true">🇮🇳 +91</span><select name="guest${i}_cc" aria-label="Guest ${i} country code"></select></span><input type="tel" name="guest${i}_mobile" placeholder="Mobile (optional)" aria-label="Guest ${i} mobile" inputmode="numeric" maxlength="18" autocomplete="off"></span>
         <small class="field-err" aria-live="polite"></small>
       </div>`;
@@ -131,15 +136,15 @@ const enquiryText = () => {
   const f = enqData();
   const stay = !!f.get('checkin'); // the estimate is only shown to the guest, never sent
   return [
-    'Hello QFB Hotel, I would like to enquire about a room.',
+    `Hello QFB Hotel, I would like to enquire about ${rooms > 1 ? rooms + ' rooms' : 'a room'}.`,
     f.get('name') && `Name: ${f.get('name')}`,
     f.get('phone') && `Phone: ${f.get('phone')}`,
     f.get('email') && `Email: ${f.get('email')}`,
     stay && `Check-in: ${f.get('checkin')}`,
     nights > 0 && `Nights: ${nights}`,
-    (stay || rooms > 1) && `Rooms: ${rooms}`,
     stay && f.get('checkout') && `Check-out: ${f.get('checkout')}`,
-    ...[1, 2, 3].map(i => (f.get(`guest${i}_name`) || f.get(`guest${i}_mobile`)) && `Guest ${i}: ${f.get(`guest${i}_name`) || '-'} (${f.get(`guest${i}_mobile`) || '-'})`),
+    (stay || rooms > 1) && `Rooms: ${rooms}`,
+    ...Array.from({ length: MAX_GUEST_ROWS }, (_, k) => k + 1).map(i => (f.get(`guest${i}_name`) || f.get(`guest${i}_mobile`)) && `${roomCount() > 1 ? `Room ${i} guest` : `Guest ${i}`}: ${f.get(`guest${i}_name`) || '-'}${f.get(`guest${i}_mobile`) ? ` (${f.get(`guest${i}_mobile`)})` : ''}`),
     f.get('message') && `Message: ${f.get('message')}`
   ].filter(Boolean).join('\n');
 };
@@ -285,6 +290,7 @@ function setRooms(n) {
   rooms = Math.min(10, Math.max(1, n));
   document.getElementById('room-count').textContent = rooms;
   document.getElementById('room-count-label').textContent = rooms === 1 ? 'room' : 'rooms';
+  renderGuests();
 }
 function updateStay() {
   const ci = form.elements.checkin.value;
@@ -469,7 +475,7 @@ function enqData() {
   const f = new FormData(form);
   f.set('phone', fullPhone());
   f.delete('phone_cc');
-  [1, 2, 3].forEach(i => {
+  Array.from({ length: MAX_GUEST_ROWS }, (_, k) => k + 1).forEach(i => {
     const inp = form.elements[`guest${i}_mobile`];
     if (inp && inp.qfbFull) f.set(`guest${i}_mobile`, inp.qfbFull());
     f.delete(`guest${i}_cc`);
