@@ -21,7 +21,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="preload" as="image" href="images/hero-mobile.jpg" media="(max-width: 760px)">
   <link rel="preload" as="image" href="images/hero.jpg" media="(min-width: 761px)">
-  <link rel="stylesheet" href="styles.css?v=202612101500">
+  <link rel="stylesheet" href="styles.css?v=202612101600">
 </head>
 <body>
 
@@ -202,6 +202,15 @@
               <button type="button" class="n-btn" data-n="1" aria-label="One night more">+</button>
             </div>
           </div>
+          <div class="stay-field rooms-field">
+            <span class="rf-label">Rooms</span>
+            <div class="nights rooms" role="group" aria-label="Number of rooms">
+              <button type="button" class="n-btn" data-r="-1" aria-label="One room less">−</button>
+              <span class="n-val"><output id="room-count">1</output> <span id="room-count-label">room</span></span>
+              <button type="button" class="n-btn" data-r="1" aria-label="One room more">+</button>
+            </div>
+          </div>
+          <p class="stay-note">Staying on other dates too? Mention them in the Message box below.</p>
         </div>
         <input type="hidden" name="checkout">
         <div class="form-estimate" id="form-estimate" aria-live="polite"></div>
@@ -233,7 +242,7 @@
       <li data-step="details"><span class="eg-dot"></span><div><b>Your details</b><small>Name, mobile and email</small></div></li>
       <li data-step="occ"><span class="eg-dot"></span><div><b>Occupancy</b><small>Single, double or triple</small></div></li>
       <li data-step="date"><span class="eg-dot"></span><div><b>Check-in date</b><small>Pick the day you arrive</small></div></li>
-      <li data-step="nights"><span class="eg-dot"></span><div><b>Number of nights</b><small>Use − and + to set nights</small></div></li>
+      <li data-step="nights"><span class="eg-dot"></span><div><b>Nights and rooms</b><small>Use + to set nights (and rooms)</small></div></li>
     </ol>
     <p class="eg-foot" id="eg-foot">Your estimate (tariff + GST) appears right under the dates. Then tap the <b>WhatsApp</b> number or <b>email</b> to send us your booking details.</p>
     <div class="eg-contact">
@@ -350,7 +359,7 @@
     <button class="lb-next" aria-label="Next photo">&#8250;</button>
   </div>
 
-  <script src="script.js?v=202612101500"></script>
+  <script src="script.js?v=202612101600"></script>
   <script type="module" src="owner.js?v=202612100100"></script>
 </body>
 </html>
