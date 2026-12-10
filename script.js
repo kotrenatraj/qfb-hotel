@@ -346,17 +346,13 @@ window.qfbUpdateTariffs = () => { updateRoomPrices(); updateStay(); };
     });
     const all = count === steps.length;
     guide.classList.toggle('all-done', all);
-    if (opened) {
-      title.textContent = 'Almost done';
-      now.textContent = 'Press send in WhatsApp or your mail app';
-      foot.innerHTML = 'Your details are filled in for you. Just press <b>send</b> there. To change anything, edit the form and tap again.';
-    } else {
-      title.textContent = 'Get your estimate';
-      now.textContent = all ? 'All set · ready to send' : `Step ${steps.findIndex(l => l.dataset.step === current) + 1} of ${steps.length} · ${labels[current]}`;
-      foot.innerHTML = all
+    title.textContent = 'Assisting you...';
+    now.textContent = all ? 'All set · ready to send' : `Step ${steps.findIndex(l => l.dataset.step === current) + 1} of ${steps.length} · ${labels[current]}`;
+    foot.innerHTML = opened
+      ? 'Your details are filled in for you. Just press <b>send</b> there. To change anything, edit the form and tap again.'
+      : all
         ? 'Your estimate is shown under the dates. Tap the <b>WhatsApp</b> number or <b>email</b> to send us your booking details.'
         : 'Your estimate (tariff + GST) appears right under the dates. Then tap the <b>WhatsApp</b> number or <b>email</b> to send us your booking details.';
-    }
   };
   // Back to the steps as soon as the guest changes anything
   form.addEventListener('input', () => { opened = false; });

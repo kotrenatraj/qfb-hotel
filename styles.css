@@ -1475,3 +1475,6 @@ a.egc-num:hover { background: #d9f5e3; }
 a.egc-num:hover { background: #f6e0dc !important; }
 .enq-guide.all-done .eg-head { background: linear-gradient(180deg, #a8312c 0%, #7b1c1c 55%, #5e1414 100%); }
 .enq-guide.all-done .eg-titles span { color: #f6dcd8; }
+
+/* Desktop side card: let the step line wrap instead of cutting it off */
+@media (min-width: 1300px) { .eg-titles span { white-space: normal; } }
