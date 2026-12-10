@@ -80,10 +80,15 @@ lb.addEventListener('touchend', e => {
 
 const form = document.getElementById('enquiry-form');
 
-// Guest rows follow occupancy (1, 2 or 3 guests)
+// Guest rows: 1 room follows occupancy (1, 2 or 3 guests); 2+ rooms get one lead guest per room
 const guestRows = document.getElementById('guest-rows');
+const MAX_GUEST_ROWS = 10;
+const roomCount = () => Number(document.getElementById('room-count')?.textContent) || 1;
 const renderGuests = () => {
-  const n = { 'Single occupancy': 1, 'Double occupancy': 2, 'Triple occupancy': 3 }[form.elements.occupancy.value] || 1;
+  const perRoom = roomCount() > 1;
+  const n = perRoom ? roomCount() : ({ 'Single occupancy': 1, 'Double occupancy': 2, 'Triple occupancy': 3 }[form.elements.occupancy.value] || 1);
+  const legend = guestRows.closest('fieldset')?.querySelector('legend');
+  if (legend) legend.innerHTML = perRoom ? 'Guest details <small>(one lead guest for each room)</small>' : 'Guest details <small>(if enquiring for someone else)</small>';
   const old = {};
   guestRows.querySelectorAll('input, select').forEach(i => old[i.name] = i.value);
   guestRows.innerHTML = '';
@@ -92,7 +97,7 @@ const renderGuests = () => {
     row.className = 'guest-row';
     row.innerHTML = `<span class="gn">${i}</span>
       <div class="guest-fields">
-        <input type="text" name="guest${i}_name" placeholder="Guest ${i} name" aria-label="Guest ${i} name" autocomplete="off">
+        <input type="text" name="guest${i}_name" placeholder="${perRoom ? `Room ${i} guest name` : `Guest ${i} name`}" aria-label="${perRoom ? `Room ${i} guest name` : `Guest ${i} name`}" autocomplete="off">
         <span class="phone-wrap"><span class="cc-pick"><span class="cc-face" aria-hidden="true">🇮🇳 +91</span><select name="guest${i}_cc" aria-label="Guest ${i} country code"></select></span><input type="tel" name="guest${i}_mobile" placeholder="Mobile (optional)" aria-label="Guest ${i} mobile" inputmode="numeric" maxlength="18" autocomplete="off"></span>
         <small class="field-err" aria-live="polite"></small>
       </div>`;
@@ -125,21 +130,21 @@ form.elements.checkin.min = today;
 
 // ---------- Enquiry form ----------
 // No automated sending: the guest taps the hotel's WhatsApp number or email (in the form and in
-// the hourglass). Both open with only what the guest has actually entered on this page.
+// the hourglass). Both open with only what the guest has actually entered on this page:
+// contact details, dates, guests and message (not the estimate, which is for the guest only).
 const enquiryText = () => {
   const f = enqData();
-  const stay = !!f.get('checkin'); // occupancy and estimate only once a check-in date is picked
+  const stay = !!f.get('checkin'); // the estimate is only shown to the guest, never sent
   return [
-    'Hello QFB Hotel, I would like to enquire about a room.',
+    `Hello QFB Hotel, I would like to enquire about ${rooms > 1 ? rooms + ' rooms' : 'a room'}.`,
     f.get('name') && `Name: ${f.get('name')}`,
     f.get('phone') && `Phone: ${f.get('phone')}`,
     f.get('email') && `Email: ${f.get('email')}`,
     stay && `Check-in: ${f.get('checkin')}`,
+    nights > 0 && `Nights: ${nights}`,
     stay && f.get('checkout') && `Check-out: ${f.get('checkout')}`,
-    stay && 'Room: Standard Room',
-    stay && `Occupancy: ${f.get('occupancy')}`,
-    stay && f.get('estimate') && `Estimate: ${f.get('estimate')}`,
-    ...[1, 2, 3].map(i => (f.get(`guest${i}_name`) || f.get(`guest${i}_mobile`)) && `Guest ${i}: ${f.get(`guest${i}_name`) || '-'} (${f.get(`guest${i}_mobile`) || '-'})`),
+    (stay || rooms > 1) && `Rooms: ${rooms}`,
+    ...Array.from({ length: MAX_GUEST_ROWS }, (_, k) => k + 1).map(i => (f.get(`guest${i}_name`) || f.get(`guest${i}_mobile`)) && `${roomCount() > 1 ? `Room ${i} guest` : `Guest ${i}`}: ${f.get(`guest${i}_name`) || '-'}${f.get(`guest${i}_mobile`) ? ` (${f.get(`guest${i}_mobile`)})` : ''}`),
     f.get('message') && `Message: ${f.get('message')}`
   ].filter(Boolean).join('\n');
 };
@@ -194,7 +199,8 @@ function inWords(amount) {
 }
 
 let selectedOcc = 'single';
-let nights = 1;
+let nights = 0; // 0 = not chosen yet (shown blank until the guest presses +)
+let rooms = 1;  // 1 to 10
 
 // Standard Room buttons: choosing one also chooses it in Send an Enquiry
 function selectOcc(o) {
@@ -228,14 +234,18 @@ function updateRoomPrices() {
 }
 
 
-document.querySelectorAll('.n-btn').forEach(b => b.addEventListener('click', () => {
+document.querySelectorAll('.n-btn[data-n]').forEach(b => b.addEventListener('click', () => {
   setNights(nights + Number(b.dataset.n));
+  updateStay();
+}));
+document.querySelectorAll('.n-btn[data-r]').forEach(b => b.addEventListener('click', () => {
+  setRooms(rooms + Number(b.dataset.r));
   updateStay();
 }));
 
 // ---------- Live tariff + total inside the enquiry form ----------
 const isoDate = x => { const z = new Date(x.getTime() - x.getTimezoneOffset() * 60000); return z.toISOString().split('T')[0]; };
-function formNights() { return form.elements.checkin.value ? nights : 0; }
+function formNights() { return form.elements.checkin.value && nights > 0 ? nights : 0; }
 function updateEstimate() {
   const box = document.getElementById('form-estimate');
   const field = document.getElementById('estimate-field');
@@ -247,16 +257,17 @@ function updateEstimate() {
   let html = `<div class="fe-row"><span>Tariff</span><strong>${inr(r.rate)} + ${r.gst}% GST <small>per night</small></strong></div>`;
   let text = `${OCC_NAME[o]}: ${inr(r.rate)} + ${r.gst}% GST per night`;
   if (n > 0) {
-    const base = r.rate * n, gst = Math.round(base * r.gst) / 100, grand = base + gst;
+    const base = r.rate * n * rooms, gst = Math.round(base * r.gst) / 100, grand = base + gst;
     const ci = form.elements.checkin.value, co = addDays(ci, n);
     html += `<div class="fe-row"><span>Stay</span><strong>${niceDate(ci)} → ${niceDate(co)}</strong></div>`;
-    html += `<div class="fe-row"><span>${n} ${n === 1 ? 'night' : 'nights'} (without GST)</span><strong>${inr(base, base % 1 !== 0)}</strong></div>`;
+    const nr = `${n} ${n === 1 ? 'night' : 'nights'}${rooms > 1 ? ` × ${rooms} rooms` : ''}`;
+    html += `<div class="fe-row"><span>${nr} (without GST)</span><strong>${inr(base, base % 1 !== 0)}</strong></div>`;
     html += `<div class="fe-row"><span>GST (${r.gst}%)</span><strong>${inr(gst, gst % 1 !== 0)}</strong></div>`;
     html += `<div class="fe-row fe-total"><span>Total (with GST)</span><strong>${inr(grand, grand % 1 !== 0)}</strong></div>`;
     html += `<p class="fe-words">${inWords(grand)}</p>`;
-    text += ` | ${n} night(s): ${inr(base, base % 1 !== 0)} without GST, ${inr(grand, grand % 1 !== 0)} with GST (${inWords(grand)})`;
+    text += ` | ${nr}: ${inr(base, base % 1 !== 0)} without GST, ${inr(grand, grand % 1 !== 0)} with GST (${inWords(grand)})`;
   } else {
-    html += `<p class="fe-hint">Choose your check-in date to see the check-out date and total.</p>`;
+    html += `<p class="fe-hint">${form.elements.checkin.value ? 'Press + to choose the number of nights and see the check-out date and total.' : nights > 0 ? 'Choose your check-in date to see the check-out date and total.' : 'Choose your check-in date and number of nights to see the check-out date and total.'}</p>`;
   }
   box.innerHTML = html;
   box.hidden = false;
@@ -264,24 +275,31 @@ function updateEstimate() {
 }
 form.elements.occupancy.addEventListener('change', updateEstimate);
 form.elements.checkin.addEventListener('change', updateStay);
-form.addEventListener('reset', () => setTimeout(() => { setNights(1); updateStay(); }, 0));
+form.addEventListener('reset', () => setTimeout(() => { setNights(0); setRooms(1); updateStay(); }, 0));
 
 // ---------- Stay picker in the enquiry form: check-in date + nights ----------
 const addDays = (iso, n) => { const d = new Date(iso + 'T00:00:00'); d.setDate(d.getDate() + n); return isoDate(d); };
 const niceDate = iso => new Date(iso + 'T00:00:00').toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
 function setNights(n) {
-  nights = Math.min(90, Math.max(1, n));
-  document.getElementById('nights').textContent = nights;
-  document.getElementById('nights-label').textContent = nights === 1 ? 'night' : 'nights';
+  nights = Math.min(90, Math.max(0, n)); // − from 1 night goes back to blank
+  document.getElementById('nights').textContent = nights || '';
+  document.getElementById('nights-label').textContent = !nights ? '' : nights === 1 ? 'night' : 'nights';
+  document.getElementById('nights').closest('.n-val').classList.toggle('blank', !nights);
+}
+function setRooms(n) {
+  rooms = Math.min(10, Math.max(1, n));
+  document.getElementById('room-count').textContent = rooms;
+  document.getElementById('room-count-label').textContent = rooms === 1 ? 'room' : 'rooms';
+  renderGuests();
 }
 function updateStay() {
   const ci = form.elements.checkin.value;
-  form.elements.checkout.value = ci ? addDays(ci, nights) : '';
+  form.elements.checkout.value = ci && nights ? addDays(ci, nights) : '';
   updateEstimate();
 }
 document.getElementById('form-clear').addEventListener('click', () => { form.elements.checkin.value = ''; updateStay(); });
 // "Send an Enquiry" links (hero, menu bar) just scroll to the form; never remember old dates
-function clearRememberedDates() { form.elements.checkin.value = ''; updateStay(); }
+function clearRememberedDates() { form.elements.checkin.value = ''; setNights(0); updateStay(); }
 window.addEventListener('pageshow', clearRememberedDates);
 updateStay();
 updateRoomPrices();
@@ -325,8 +343,7 @@ window.qfbUpdateTariffs = () => { updateRoomPrices(); updateStay(); };
   const foot = document.getElementById('eg-foot');
   const toggle = document.getElementById('eg-toggle');
   const title = guide.querySelector('.eg-titles strong');
-  const labels = { details: 'Your details', occ: 'Choose occupancy', date: 'Pick check-in date', nights: 'Set number of nights' };
-  let nightsTouched = false;
+  const labels = { details: 'Your details', occ: 'Choose occupancy', date: 'Pick check-in date', nights: 'Set nights and rooms' };
   let opened = false;
 
   const ok = n => form.elements[n] && form.elements[n].value.trim() && form.elements[n].checkValidity();
@@ -334,7 +351,7 @@ window.qfbUpdateTariffs = () => { updateRoomPrices(); updateStay(); };
     details: ok('name') && ok('phone') && ok('email'),
     occ: !!form.elements.occupancy.value,
     date: !!form.elements.checkin.value,
-    nights: !!form.elements.checkin.value || nightsTouched
+    nights: nights > 0
   });
   const update = () => {
     const st = state();
@@ -347,23 +364,18 @@ window.qfbUpdateTariffs = () => { updateRoomPrices(); updateStay(); };
     });
     const all = count === steps.length;
     guide.classList.toggle('all-done', all);
-    if (opened) {
-      title.textContent = 'Almost done';
-      now.textContent = 'Press send in WhatsApp or your mail app';
-      foot.innerHTML = 'Your details are filled in for you. Just press <b>send</b> there. To change anything, edit the form and tap again.';
-    } else {
-      title.textContent = 'Get your estimate';
-      now.textContent = all ? 'All set · ready to send' : `Step ${steps.findIndex(l => l.dataset.step === current) + 1} of ${steps.length} · ${labels[current]}`;
-      foot.innerHTML = all
-        ? 'Your estimate is shown under the dates. Tap the <b>WhatsApp</b> number or <b>email</b> to send it to us.'
-        : 'Your estimate (tariff + GST) appears right under the dates. Then tap the <b>WhatsApp</b> number or <b>email</b> to send it to us.';
-    }
+    title.textContent = 'Assisting you...';
+    now.textContent = all ? 'All set · ready to send' : `Step ${steps.findIndex(l => l.dataset.step === current) + 1} of ${steps.length} · ${labels[current]}`;
+    foot.innerHTML = opened
+      ? 'Your details are filled in for you. Just press <b>send</b> there. To change anything, edit the form and tap again.'
+      : all
+        ? 'Your estimate is shown under the dates. Tap the <b>WhatsApp</b> number or <b>email</b> to send us your booking details.'
+        : 'Your estimate (tariff + GST) appears right under the dates. Then tap the <b>WhatsApp</b> number or <b>email</b> to send us your booking details.';
   };
   // Back to the steps as soon as the guest changes anything
   form.addEventListener('input', () => { opened = false; });
   ['input', 'change'].forEach(ev => form.addEventListener(ev, () => setTimeout(update, 0)));
   form.addEventListener('click', e => {
-    if (e.target.closest('.n-btn')) nightsTouched = true;
     setTimeout(update, 0);
   });
 
@@ -463,7 +475,7 @@ function enqData() {
   const f = new FormData(form);
   f.set('phone', fullPhone());
   f.delete('phone_cc');
-  [1, 2, 3].forEach(i => {
+  Array.from({ length: MAX_GUEST_ROWS }, (_, k) => k + 1).forEach(i => {
     const inp = form.elements[`guest${i}_mobile`];
     if (inp && inp.qfbFull) f.set(`guest${i}_mobile`, inp.qfbFull());
     f.delete(`guest${i}_cc`);

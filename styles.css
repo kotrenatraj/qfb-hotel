@@ -1475,3 +1475,15 @@ a.egc-num:hover { background: #d9f5e3; }
 a.egc-num:hover { background: #f6e0dc !important; }
 .enq-guide.all-done .eg-head { background: linear-gradient(180deg, #a8312c 0%, #7b1c1c 55%, #5e1414 100%); }
 .enq-guide.all-done .eg-titles span { color: #f6dcd8; }
+
+/* Desktop side card: let the step line wrap instead of cutting it off */
+@media (min-width: 1300px) { .eg-titles span { white-space: normal; } }
+
+/* Nights start blank until + is pressed; keep the picker the same width */
+.stay .n-val.blank { min-width: 4.6em; }
+
+/* Rooms counter (1 to 10) beside Nights, and a note for other dates */
+.contact-form .form-stay .stay-note { grid-column: 1 / -1; margin: .1rem 0 0; text-align: center !important; font-size: .78rem; color: var(--muted); }
+.contact-form .form-stay .rooms-field .rf-label { text-align: center !important; }
+.contact-form .form-stay .rooms { width: auto !important; }
+.contact-form .form-stay .rooms-field { grid-column: 1 / -1; align-items: center !important; }

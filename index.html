@@ -21,7 +21,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="preload" as="image" href="images/hero-mobile.jpg" media="(max-width: 760px)">
   <link rel="preload" as="image" href="images/hero.jpg" media="(min-width: 761px)">
-  <link rel="stylesheet" href="styles.css?v=202612101100">
+  <link rel="stylesheet" href="styles.css?v=202612101600">
 </head>
 <body>
 
@@ -198,10 +198,19 @@
             <span class="rf-label">Nights</span>
             <div class="nights" role="group" aria-label="Number of nights">
               <button type="button" class="n-btn" data-n="-1" aria-label="One night less">−</button>
-              <span class="n-val"><output id="nights">1</output> <span id="nights-label">night</span></span>
+              <span class="n-val blank"><output id="nights"></output> <span id="nights-label"></span></span>
               <button type="button" class="n-btn" data-n="1" aria-label="One night more">+</button>
             </div>
           </div>
+          <div class="stay-field rooms-field">
+            <span class="rf-label">Rooms</span>
+            <div class="nights rooms" role="group" aria-label="Number of rooms">
+              <button type="button" class="n-btn" data-r="-1" aria-label="One room less">−</button>
+              <span class="n-val"><output id="room-count">1</output> <span id="room-count-label">room</span></span>
+              <button type="button" class="n-btn" data-r="1" aria-label="One room more">+</button>
+            </div>
+          </div>
+          <p class="stay-note">Staying on other dates too? Mention them in the Message box below.</p>
         </div>
         <input type="hidden" name="checkout">
         <div class="form-estimate" id="form-estimate" aria-live="polite"></div>
@@ -212,7 +221,7 @@
         </fieldset>
         <label>Message<textarea name="message" id="enq-message" rows="3" maxlength="250" placeholder="Any special requests (up to 250 characters)"></textarea><small class="char-count" id="msg-count" aria-live="polite">0 / 250</small></label>
         <div class="eg-contact enq-send" id="enq-send">
-          <a class="egc-call" href="tel:+918310516238"><b><svg class="ic"><use href="#i-phone"/></svg>Call now</b> <span>(+91 83105 16238)</span></a>
+          <a class="egc-call" href="tel:+918310516238"><b><svg class="ic"><use href="#i-phone"/></svg>Call now</b> <span>+91 83105 16238</span></a>
           <span class="egc-urgent">for anything urgent</span>
           <span class="egc-line">Tap to send your booking details on WhatsApp or email to QFB Hotel</span>
           <span class="egc-links"><a class="egc-num" href="https://wa.me/918310516238" target="_blank" rel="noopener" aria-label="WhatsApp QFB Hotel on +91 83105 16238"><svg class="ic"><use href="#i-wa"/></svg>+91 83105 16238</a><a class="egc-mail" href="mailto:qfbhotel@gmail.com?subject=Room%20enquiry"><svg class="ic"><use href="#i-mail"/></svg>qfbhotel@gmail.com</a></span>
@@ -226,18 +235,18 @@
   <aside class="enq-guide" id="enq-guide" aria-label="How to send an enquiry" hidden>
     <button type="button" class="eg-head" id="eg-toggle" aria-expanded="true">
       <span class="eg-glass" aria-hidden="true"><svg viewBox="0 0 24 24"><path class="eg-frame" d="M6 2h12M6 22h12M7 2c0 5 4 6.5 5 10-1 3.5-5 5-5 10M17 2c0 5-4 6.5-5 10 1 3.5 5 5 5 10"/><path class="eg-sand-top" d="M8.6 5h6.8c-.6 2-2.2 3.2-3.4 4.6C10.8 8.2 9.2 7 8.6 5z"/><path class="eg-sand-bot" d="M8.2 20.5c.8-2.2 2.4-3.4 3.8-4.3 1.4.9 3 2.1 3.8 4.3z"/><path class="eg-stream" d="M12 11v6"/></svg></span>
-      <span class="eg-titles"><strong>Get your estimate</strong><span id="eg-now">Step 1 of 4 · Your details</span></span>
+      <span class="eg-titles"><strong>Assisting you...</strong><span id="eg-now">Step 1 of 4 · Your details</span></span>
       <span class="eg-chev" aria-hidden="true"><svg viewBox="0 0 16 32"><path d="M8 29V4M2.5 9.5 8 4l5.5 5.5"/></svg></span>
     </button>
     <ol class="eg-steps" id="eg-steps">
       <li data-step="details"><span class="eg-dot"></span><div><b>Your details</b><small>Name, mobile and email</small></div></li>
       <li data-step="occ"><span class="eg-dot"></span><div><b>Occupancy</b><small>Single, double or triple</small></div></li>
       <li data-step="date"><span class="eg-dot"></span><div><b>Check-in date</b><small>Pick the day you arrive</small></div></li>
-      <li data-step="nights"><span class="eg-dot"></span><div><b>Number of nights</b><small>Use − and + to set nights</small></div></li>
+      <li data-step="nights"><span class="eg-dot"></span><div><b>Nights and rooms</b><small>Use + to set nights (and rooms)</small></div></li>
     </ol>
-    <p class="eg-foot" id="eg-foot">Your estimate (tariff + GST) appears right under the dates. Then tap the <b>WhatsApp</b> number or <b>email</b> to send it to us.</p>
+    <p class="eg-foot" id="eg-foot">Your estimate (tariff + GST) appears right under the dates. Then tap the <b>WhatsApp</b> number or <b>email</b> to send us your booking details.</p>
     <div class="eg-contact">
-      <a class="egc-call" href="tel:+918310516238"><b><svg class="ic"><use href="#i-phone"/></svg>Call now</b> <span>(+91 83105 16238)</span></a>
+      <a class="egc-call" href="tel:+918310516238"><b><svg class="ic"><use href="#i-phone"/></svg>Call now</b> <span>+91 83105 16238</span></a>
       <span class="egc-urgent">for anything urgent</span>
       <span class="egc-line">Send your booking details on WhatsApp or email to QFB Hotel</span>
       <span class="egc-links"><a class="egc-num" href="https://wa.me/918310516238" target="_blank" rel="noopener" aria-label="WhatsApp QFB Hotel on +91 83105 16238"><svg class="ic"><use href="#i-wa"/></svg>+91 83105 16238</a><a class="egc-mail" href="mailto:qfbhotel@gmail.com?subject=Room%20enquiry"><svg class="ic"><use href="#i-mail"/></svg>qfbhotel@gmail.com</a></span>
@@ -350,7 +359,7 @@
     <button class="lb-next" aria-label="Next photo">&#8250;</button>
   </div>
 
-  <script src="script.js?v=202612101200"></script>
+  <script src="script.js?v=202612101700"></script>
   <script type="module" src="owner.js?v=202612100100"></script>
 </body>
 </html>
