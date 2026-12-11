@@ -464,24 +464,14 @@ function menuEditButton(on) {
 
 // ---------- Enquiries: a copy of each WhatsApp / email enquiry is saved in Firestore ("enquiries") ----------
 // Visitors can only add one; only the owner can read or delete them (see Firestore rules).
-// Sent as one small request with keepalive, so it still arrives when the phone switches to WhatsApp
-// or the mail app straight away (the Firebase library could be paused before it finished).
-window.qfbSaveEnquiry = async data => {
-  if (!FIREBASE_CONFIG) throw new Error('no firebase');
-  const fields = {};
-  Object.entries(data).forEach(([k, v]) => { fields[k] = { stringValue: String(v ?? '').slice(0, 600) }; });
-  const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
-  const base = `projects/${FIREBASE_CONFIG.projectId}/databases/(default)/documents`;
-  const res = await fetch(`https://firestore.googleapis.com/v1/${base}:commit?key=${FIREBASE_CONFIG.apiKey}`, {
-    method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ writes: [{
-      update: { name: `${base}/enquiries/${id}`, fields },
-      currentDocument: { exists: false },
-      updateTransforms: [{ fieldPath: 'createdAt', setToServerValue: 'REQUEST_TIME' }]
-    }] })
-  });
-  if (!res.ok) throw new Error('Enquiry copy refused: ' + res.status + ' ' + (await res.text().catch(() => '')).slice(0, 200));
-};
+// Enquiry copies are saved by script.js (sendEnquiryCopy); only the owner reads them here.
+// When the owner is signed in on this device, each copy's result is shown, so a test is easy to check.
+document.addEventListener('qfb-enquiry-copy', e => {
+  if (!$('#owner-toolbar')) return;
+  const d = e.detail || {};
+  toast(d.ok ? `Enquiry copy saved (${d.via}). It is in Enquiries now.` : `Enquiry copy NOT saved: ${d.error || 'unknown error'}`);
+  if (d.ok) countEnquiries();
+});
 
 async function fetchEnquiries() {
   const { db, getDocs, collection, query, orderBy, limit } = fb;
@@ -501,15 +491,50 @@ const ENQ_COLS = [['createdAt', 'Received'], ['via', 'Sent on'], ['name', 'Name'
   ['occupancy', 'Occupancy'], ['checkin', 'Check-in'], ['nights', 'Nights'], ['checkout', 'Check-out'], ['rooms', 'Rooms'],
   ['stay2', 'Second stay'], ['guests', 'Guests'], ['message', 'Message'], ['estimate', 'Estimate']];
 
-// Download every enquiry as a spreadsheet file (.csv opens in Excel and Google Sheets)
+// Download every enquiry as a real Excel file (.xlsx), built right here in the browser (no extra service).
+// An .xlsx is a small zip of XML files; this writes one sheet with a bold header row and sensible column widths.
+const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+const crc32 = u8 => { let c = 0xFFFFFFFF; for (let i = 0; i < u8.length; i++) c = CRC_T[(c ^ u8[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+function zipFiles(files) {          // files: [[name, string]] -> Uint8Array (stored, no compression)
+  const enc = new TextEncoder(), parts = [], central = [];
+  let offset = 0;
+  const u16 = n => [n & 255, (n >>> 8) & 255], u32 = n => [n & 255, (n >>> 8) & 255, (n >>> 16) & 255, (n >>> 24) & 255];
+  for (const [name, text] of files) {
+    const nm = enc.encode(name), data = enc.encode(text), crc = crc32(data);
+    const head = [...u32(0x04034b50), ...u16(20), ...u16(0x0800), ...u16(0), ...u16(0), ...u16(0x21), ...u32(crc), ...u32(data.length), ...u32(data.length), ...u16(nm.length), ...u16(0)];
+    parts.push(new Uint8Array(head), nm, data);
+    central.push(new Uint8Array([...u32(0x02014b50), ...u16(20), ...u16(20), ...u16(0x0800), ...u16(0), ...u16(0), ...u16(0x21), ...u32(crc), ...u32(data.length), ...u32(data.length), ...u16(nm.length), ...u16(0), ...u16(0), ...u16(0), ...u16(0), ...u32(0), ...u32(offset)]), nm);
+    offset += head.length + nm.length + data.length;
+  }
+  const cdSize = central.reduce((s, p) => s + p.length, 0);
+  const end = new Uint8Array([...u32(0x06054b50), ...u16(0), ...u16(0), ...u16(files.length), ...u16(files.length), ...u32(cdSize), ...u32(offset), ...u16(0)]);
+  const all = [...parts, ...central, end], out = new Uint8Array(all.reduce((s, p) => s + p.length, 0));
+  let o = 0; all.forEach(p => { out.set(p, o); o += p.length; });
+  return out;
+}
+function makeXlsx(rows, widths) {   // rows: array of arrays of strings; first row = header (bold)
+  const x = v => String(v ?? '').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const col = i => { let s = ''; i++; while (i) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; };
+  const sheetRows = rows.map((r, ri) => `<row r="${ri + 1}">${r.map((v, ci) => `<c r="${col(ci)}${ri + 1}" t="inlineStr"${ri === 0 ? ' s="1"' : ''}><is><t xml:space="preserve">${x(v)}</t></is></c>`).join('')}</row>`).join('');
+  const cols = `<cols>${widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('')}</cols>`;
+  const H = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+  return zipFiles([
+    ['[Content_Types].xml', `${H}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`],
+    ['_rels/.rels', `${H}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+    ['xl/workbook.xml', `${H}<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Enquiries" sheetId="1" r:id="rId1"/></sheets></workbook>`],
+    ['xl/_rels/workbook.xml.rels', `${H}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
+    ['xl/styles.xml', `${H}<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs></styleSheet>`],
+    ['xl/worksheets/sheet1.xml', `${H}<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>${cols}<sheetData>${sheetRows}</sheetData></worksheet>`]
+  ]);
+}
 function downloadEnquiries(docs) {
-  const cell = v => `"${String(v ?? '').replace(/"/g, '""').replace(/\r?\n/g, ' ')}"`;
-  const lines = [ENQ_COLS.map(c => cell(c[1])).join(',')];
-  docs.forEach(({ d }) => lines.push(ENQ_COLS.map(([k]) => cell(k === 'createdAt' ? enqWhen(d.createdAt) : d[k])).join(',')));
-  const blob = new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  const rows = [ENQ_COLS.map(c => c[1])];
+  docs.forEach(({ d }) => rows.push(ENQ_COLS.map(([k]) => k === 'createdAt' ? enqWhen(d.createdAt) : (d[k] ?? ''))));
+  const widths = { createdAt: 22, via: 10, name: 24, phone: 18, email: 28, occupancy: 18, checkin: 12, nights: 8, checkout: 12, rooms: 8, stay2: 30, guests: 40, message: 50, estimate: 30 };
+  const blob = new Blob([makeXlsx(rows, ENQ_COLS.map(([k]) => widths[k] || 15))], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = `QFB-enquiries-${new Date().toISOString().slice(0, 10)}.csv`;
+  a.download = `QFB-enquiries-${new Date().toISOString().slice(0, 10)}.xlsx`;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   toast('Downloaded. Open the file in Excel or Google Sheets.');
