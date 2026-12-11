@@ -1185,9 +1185,9 @@ h2 { font-size: clamp(1.45rem, 1.1rem + 1.5vw, 2.05rem) !important; letter-spaci
 .btn-gold:hover { color: #2a1a0c !important; }
 .btn-ghost { --btn-edge: rgba(0,0,0,.45); background-color: rgba(255,255,255,.12) !important; background-image: linear-gradient(180deg, rgba(255,255,255,.22), rgba(255,255,255,.04)) !important; }
 .btn-ghost:hover { color: #fff !important; background-color: rgba(255,255,255,.2) !important; }
-.btn-outline-dark, .btn-wa { --btn-edge: #d9c6b0; background-color: #fff !important; background-image: linear-gradient(180deg, #ffffff 0%, #fbf6f0 100%) !important; text-shadow: none; }
+.btn-outline-dark, .btn-wa, .om-secondary { --btn-edge: #d9c6b0; background-color: #fff !important; background-image: linear-gradient(180deg, #ffffff 0%, #fbf6f0 100%) !important; text-shadow: none; }
 .btn-wa { --btn-edge: #1f9e55; }
-.btn-outline-dark:hover { color: var(--maroon) !important; }
+.btn-outline-dark:hover, .om-secondary, .om-secondary:hover { color: var(--maroon) !important; }
 .btn-wa:hover { color: #128c4a !important; }
 
 /* Occupancy & Tariff badges: embossed */
