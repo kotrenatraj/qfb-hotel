@@ -254,7 +254,7 @@ async function sendEnquiryCopy(data) {
     updateTransforms: [{ fieldPath: 'createdAt', setToServerValue: 'REQUEST_TIME' }]
   }] });
   const res = await fetch(`${ENQ_DB}:commit?key=${ENQ_KEY}`, { method: 'POST', keepalive: true, headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body });
-  if (!res.ok) throw new Error('Enquiry copy refused: ' + res.status);
+  if (!res.ok) throw new Error('refused ' + res.status + ': ' + ((await res.text().catch(() => '')).match(/"message":\s*"([^"]*)/)?.[1] || ''));
 }
 
 // A copy of what the guest is sending also goes to the owner's Enquiries list (Firebase, free).
@@ -281,7 +281,10 @@ const saveEnquiryCopy = via => {
   const key = JSON.stringify({ ...rec, via: '' });
   if (key === lastSavedCopy) return;
   lastSavedCopy = key;
-  sendEnquiryCopy(rec).catch(err => { lastSavedCopy = ''; console.warn('Enquiry copy not saved', err); });
+  // The result is also shown to the owner when signed in on this device (handy for checking).
+  const tell = detail => document.dispatchEvent(new CustomEvent('qfb-enquiry-copy', { detail }));
+  sendEnquiryCopy(rec).then(() => tell({ ok: true, via }))
+    .catch(err => { lastSavedCopy = ''; console.warn('Enquiry copy not saved', err); tell({ ok: false, via, error: String(err && err.message || err) }); });
 };
 document.querySelectorAll('.egc-mail').forEach(a => a.addEventListener('click', e => {
   if (stopIfBadMobile(e)) return;
