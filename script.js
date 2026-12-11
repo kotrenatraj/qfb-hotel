@@ -189,8 +189,34 @@ const stopIfBadMobile = e => {
   bad.focus({ preventScroll: true });
   return true;
 };
-document.querySelectorAll('.egc-mail').forEach(a => a.addEventListener('click', e => { if (stopIfBadMobile(e)) return; a.href = mailUrl(); if (window.qfbGuideOpened) window.qfbGuideOpened(); }));
-document.querySelectorAll('.egc-num').forEach(a => a.addEventListener('click', e => { if (stopIfBadMobile(e)) return; a.href = waUrl(); if (window.qfbGuideOpened) window.qfbGuideOpened(); }));
+// A copy of what the guest is sending also goes to the owner's Enquiries list (Firebase, free).
+// Saved only when a name or mobile is filled in, and only once for the same details.
+let lastSavedCopy = '';
+const saveEnquiryCopy = via => {
+  const f = enqData();
+  const name = (f.get('name') || '').trim(), phone = f.get('phone') || '';
+  if (!name && !phone) return;
+  const ci = f.get('checkin'), ci2 = stay2On() ? f.get('checkin2') : '';
+  const guests = Array.from({ length: MAX_GUEST_ROWS }, (_, k) => k + 1).map(i => {
+    const n = f.get(`guest${i}_name`), m = f.get(`guest${i}_mobile`);
+    return (n || m) ? `${n || '-'}${m ? ` (${m})` : ''}` : '';
+  }).filter(Boolean).join(', ');
+  const rec = {
+    via, name, phone, email: (f.get('email') || '').trim(),
+    occupancy: f.get('occupancy') || '',
+    checkin: ci || '', nights: ci && nights > 0 ? String(nights) : '', checkout: ci && nights > 0 ? addDays(ci, nights) : '',
+    rooms: ci ? String(rooms) : '',
+    stay2: ci2 ? `${longDate(ci2)}${nights2 > 0 ? `, ${nights2} night${nights2 === 1 ? '' : 's'}` : ''}, ${rooms2} room${rooms2 === 1 ? '' : 's'}` : '',
+    guests, message: (f.get('message') || '').trim()
+  };
+  Object.keys(rec).forEach(k => { if (!rec[k]) delete rec[k]; });
+  const key = JSON.stringify({ ...rec, via: '' });
+  if (key === lastSavedCopy || !window.qfbSaveEnquiry) return;
+  lastSavedCopy = key;
+  window.qfbSaveEnquiry(rec).catch(err => { lastSavedCopy = ''; console.warn('Enquiry copy not saved', err); });
+};
+document.querySelectorAll('.egc-mail').forEach(a => a.addEventListener('click', e => { if (stopIfBadMobile(e)) return; a.href = mailUrl(); saveEnquiryCopy('Email'); if (window.qfbGuideOpened) window.qfbGuideOpened(); }));
+document.querySelectorAll('.egc-num').forEach(a => a.addEventListener('click', e => { if (stopIfBadMobile(e)) return; a.href = waUrl(); saveEnquiryCopy('WhatsApp'); if (window.qfbGuideOpened) window.qfbGuideOpened(); }));
 // Pressing Enter in a field does nothing (there is no automated sending)
 form.addEventListener('submit', e => e.preventDefault());
 

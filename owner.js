@@ -2,7 +2,7 @@
 // QFB Hotel - owner sign-in and on-page editing
 // ---------------------------------------------------------------------
 // Visitors: loads any text/photo changes the owner has saved (Firestore).
-// Owner (qfbhotel@gmail.com only): sign in with Google, edit text in place,
+// Owner (qfbhotel@gmail.com only): sign in with email + password (asked every time), edit text in place,
 // replace photos, add/remove gallery photos, then Save.
 // Security is enforced by Firestore rules (only qfbhotel@gmail.com can write),
 // not just by this page.
@@ -50,7 +50,7 @@ function modal(title, html, buttons = [{ label: 'OK' }]) {
     el.type = 'button';
     el.className = 'btn btn-small' + (b.secondary ? ' om-secondary' : '');
     el.textContent = b.label;
-    el.onclick = () => { m.classList.remove('open'); b.onClick && b.onClick(); };
+    el.onclick = () => { if (!b.keepOpen) m.classList.remove('open'); b.onClick && b.onClick(); };
     actions.appendChild(el);
   });
   m.classList.add('open');
@@ -75,6 +75,8 @@ async function loadFirebase() {
   ]);
   const a = app.initializeApp(FIREBASE_CONFIG);
   fb = { ...auth, ...fs, auth: auth.getAuth(a), db: fs.getFirestore(a) };
+  // Signed in only while this tab is open: closing it signs the owner out.
+  try { await auth.setPersistence(fb.auth, auth.browserSessionPersistence); } catch (err) { console.warn(err); }
   return fb;
 }
 
@@ -460,19 +462,19 @@ function menuEditButton(on) {
   actions.after(b);
 }
 
-// ---------- Enquiries: every enquiry is also saved in Firestore ("enquiries") ----------
+// ---------- Enquiries: a copy of each WhatsApp / email enquiry is saved in Firestore ("enquiries") ----------
 // Visitors can only add one; only the owner can read or delete them (see Firestore rules).
 window.qfbSaveEnquiry = async data => {
   if (!FIREBASE_CONFIG) throw new Error('no firebase');
   const f = await loadFirebase();
   const clean = {};
-  Object.entries(data).forEach(([k, v]) => { clean[k] = String(v ?? '').slice(0, 1500); });
+  Object.entries(data).forEach(([k, v]) => { clean[k] = String(v ?? '').slice(0, 600); });
   await f.addDoc(f.collection(f.db, 'enquiries'), { ...clean, createdAt: f.serverTimestamp() });
 };
 
 async function fetchEnquiries() {
   const { db, getDocs, collection, query, orderBy, limit } = fb;
-  return getDocs(query(collection(db, 'enquiries'), orderBy('createdAt', 'desc'), limit(200)));
+  return getDocs(query(collection(db, 'enquiries'), orderBy('createdAt', 'desc'), limit(2000)));
 }
 async function countEnquiries() {
   try {
@@ -482,6 +484,47 @@ async function countEnquiries() {
     if (b) b.textContent = `Enquiries (${n})`;
   } catch (err) { console.warn('Enquiries not readable yet (check Firestore rules)', err); }
 }
+const enqWhen = ts => ts?.toDate ? ts.toDate().toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
+const enqNice = iso => iso ? new Date(iso + 'T00:00:00').toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' }) : '';
+const ENQ_COLS = [['createdAt', 'Received'], ['via', 'Sent on'], ['name', 'Name'], ['phone', 'Mobile'], ['email', 'Email'],
+  ['occupancy', 'Occupancy'], ['checkin', 'Check-in'], ['nights', 'Nights'], ['checkout', 'Check-out'], ['rooms', 'Rooms'],
+  ['stay2', 'Second stay'], ['guests', 'Guests'], ['message', 'Message'], ['estimate', 'Estimate']];
+
+// Download every enquiry as a spreadsheet file (.csv opens in Excel and Google Sheets)
+function downloadEnquiries(docs) {
+  const cell = v => `"${String(v ?? '').replace(/"/g, '""').replace(/\r?\n/g, ' ')}"`;
+  const lines = [ENQ_COLS.map(c => cell(c[1])).join(',')];
+  docs.forEach(({ d }) => lines.push(ENQ_COLS.map(([k]) => cell(k === 'createdAt' ? enqWhen(d.createdAt) : d[k])).join(',')));
+  const blob = new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `QFB-enquiries-${new Date().toISOString().slice(0, 10)}.csv`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  toast('Downloaded. Open the file in Excel or Google Sheets.');
+}
+
+// Delete in bulk: before this month, before this year, or everything
+async function clearEnquiries(docs, which) {
+  const now = new Date();
+  const cut = which === 'month' ? new Date(now.getFullYear(), now.getMonth(), 1) : which === 'year' ? new Date(now.getFullYear(), 0, 1) : null;
+  const gone = docs.filter(({ d }) => !cut || !d.createdAt?.toDate || d.createdAt.toDate() < cut);
+  const what = which === 'month' ? 'from before this month' : which === 'year' ? `from before ${now.getFullYear()}` : 'ALL';
+  if (!gone.length) { toast(`No enquiries ${which === 'all' ? 'to delete' : what}.`); return; }
+  if (!window.confirm(`Delete ${gone.length} enquir${gone.length === 1 ? 'y' : 'ies'} ${what}? This cannot be undone. Tip: download them first.`)) return;
+  toast('Deleting...');
+  try {
+    for (let i = 0; i < gone.length; i += 400) {
+      const batch = fb.writeBatch(fb.db);
+      gone.slice(i, i + 400).forEach(({ id }) => batch.delete(fb.doc(fb.db, 'enquiries', id)));
+      await batch.commit();
+    }
+    toast(`Deleted ${gone.length}.`);
+  } catch (err) { toast('Could not delete: ' + (err.code || err.message)); }
+  countEnquiries();
+  showEnquiries();
+}
+
 async function showEnquiries() {
   let snap;
   try { snap = await fetchEnquiries(); }
@@ -489,23 +532,30 @@ async function showEnquiries() {
     modal('Enquiries', `<p>Saved enquiries could not be opened. In Firebase: Firestore Database &gt; Rules, publish the rules from the website instructions.</p><p class="om-small">${esc(err.code || err.message || err)}</p>`);
     return;
   }
-  const when = ts => ts?.toDate ? ts.toDate().toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
-  const nice = iso => iso ? new Date(iso + 'T00:00:00').toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' }) : '';
-  const rows = [];
-  snap.forEach(s => {
-    const d = s.data();
+  const docs = [];
+  snap.forEach(s => docs.push({ id: s.id, d: s.data() }));
+  const rows = docs.map(({ id, d }) => {
     const tel = (d.phone || '').replace(/[^\d+]/g, '');
-    rows.push(`<div class="enq" data-id="${esc(s.id)}">
-      <div class="enq-top"><strong>${esc(d.name || '(no name)')}</strong><span>${esc(when(d.createdAt))}</span></div>
+    return `<div class="enq" data-id="${esc(id)}">
+      <div class="enq-top"><strong>${esc(d.name || '(no name)')}</strong><span>${esc(enqWhen(d.createdAt))}</span></div>
+      ${d.via ? `<div class="enq-small">Sent on ${esc(d.via)}</div>` : ''}
       <div>${tel ? `<a href="tel:${esc(tel)}">${esc(d.phone)}</a>` : ''}${d.email ? ` · <a href="mailto:${esc(d.email)}">${esc(d.email)}</a>` : ''}</div>
-      <div>${esc(d.occupancy || '')}${d.checkin ? ` · ${esc(nice(d.checkin))} → ${esc(nice(d.checkout))}` : ''}${d.nights ? ` (${esc(d.nights)} night${d.nights === '1' ? '' : 's'})` : ''}</div>
+      <div>${esc(d.occupancy || '')}${d.checkin ? ` · ${esc(enqNice(d.checkin))} → ${esc(enqNice(d.checkout))}` : ''}${d.nights ? ` (${esc(d.nights)} night${d.nights === '1' ? '' : 's'})` : ''}${d.rooms && d.rooms !== '1' ? ` · ${esc(d.rooms)} rooms` : ''}</div>
+      ${d.stay2 ? `<div class="enq-small">Second stay: ${esc(d.stay2)}</div>` : ''}
       ${d.estimate ? `<div class="enq-small">${esc(d.estimate)}</div>` : ''}
       ${d.guests ? `<div class="enq-small">Guests: ${esc(d.guests)}</div>` : ''}
       ${d.message ? `<div class="enq-msg">${esc(d.message)}</div>` : ''}
       <button type="button" class="enq-del">Delete</button>
-    </div>`);
+    </div>`;
   });
-  modal(`Enquiries (${rows.length})`, rows.length ? `<div class="enq-list">${rows.join('')}</div>` : '<p>No enquiries yet.</p>', [{ label: 'Close' }]);
+  const tools = docs.length ? `<div class="enq-tools">
+      <button type="button" class="enq-tool" data-enq="download">Download for Excel</button>
+      <button type="button" class="enq-tool enq-danger" data-enq="month">Delete before this month</button>
+      <button type="button" class="enq-tool enq-danger" data-enq="year">Delete before this year</button>
+      <button type="button" class="enq-tool enq-danger" data-enq="all">Delete all</button>
+    </div>` : '';
+  modal(`Enquiries (${rows.length})`, rows.length ? `${tools}<div class="enq-list">${rows.join('')}</div>` : '<p>No enquiries yet.</p>', [{ label: 'Close' }]);
+  $$('#owner-modal .enq-tool').forEach(btn => btn.onclick = () => btn.dataset.enq === 'download' ? downloadEnquiries(docs) : clearEnquiries(docs, btn.dataset.enq));
   $$('#owner-modal .enq-del').forEach(btn => btn.onclick = async () => {
     const row = btn.closest('.enq');
     if (!window.confirm('Delete this enquiry?')) return;
@@ -798,25 +848,69 @@ async function saveAll() {
 
 window.addEventListener('beforeunload', e => { if (pendingCount()) { e.preventDefault(); e.returnValue = ''; } });
 
-// ---------- Sign-in ----------
+// ---------- Sign-in: email + password, typed every time ----------
+const signInMsg = code => ({
+  'auth/invalid-credential': 'Email or password is not right.',
+  'auth/wrong-password': 'Email or password is not right.',
+  'auth/user-not-found': 'Email or password is not right.',
+  'auth/invalid-email': 'Please type a valid email.',
+  'auth/too-many-requests': 'Too many tries. Please wait a few minutes, or use "Forgot or set password".',
+  'auth/operation-not-allowed': 'Password sign-in is not switched on yet. In Firebase: Authentication > Sign-in method > Email/Password > Enable.',
+  'auth/network-request-failed': 'No internet connection. Please try again.'
+}[code] || 'Sign-in failed. Please try again.');
+
 async function signIn() {
   if (!FIREBASE_CONFIG) {
     modal('Sign in', '<p>Sign-in will be available soon.</p>');
     return;
   }
-  if (fb?.auth.currentUser) { $('#owner-toolbar')?.scrollIntoView(); return; }
-  // Open Google's own account chooser straight away (no extra pop-up, no pre-filled account).
-  try {
-    if (!fb) await loadFirebase();
-    const provider = new fb.GoogleAuthProvider();
-    provider.setCustomParameters({ prompt: 'select_account' });
-    await fb.signInWithPopup(fb.auth, provider);
-  } catch (err) {
-    if (err.code !== 'auth/popup-closed-by-user' && err.code !== 'auth/cancelled-popup-request') {
-      modal('Sign-in failed', `<p>${err.code === 'auth/unauthorized-domain' ? 'This website address is not yet allowed. In Firebase: Authentication > Settings > Authorized domains, add kotrenatraj.github.io.' : err.code === 'auth/operation-not-allowed' ? 'Google sign-in is not switched on. In Firebase: Authentication > Sign-in method > Google > Enable.' : 'Please allow pop-ups for this site and try again.'}</p><p class="om-small">${esc(err.code || err.message)}</p>`);
-    }
-  }
+  if (fb?.auth.currentUser && $('#owner-toolbar')) { $('#owner-toolbar').scrollIntoView(); return; }
+  if (!fb) await loadFirebase();
+  modal('Owner sign-in', `<form id="si-form" class="si-form" novalidate>
+      <label>Email<input type="email" id="si-email" autocomplete="username" inputmode="email" required></label>
+      <label>Password<input type="password" id="si-pass" autocomplete="current-password" required></label>
+      <p class="si-err" id="si-err" role="alert"></p>
+      <button type="button" class="si-forgot" id="si-forgot">Forgot or set password</button>
+      <button type="submit" hidden></button>
+    </form>`, [
+    { label: 'Sign in', keepOpen: true, onClick: () => doSignIn() },
+    { label: 'Cancel', secondary: true }
+  ]);
+  const err = $('#si-err');
+  $('#si-form').onsubmit = e => { e.preventDefault(); doSignIn(); };
+  $('#si-forgot').onclick = async () => {
+    const email = $('#si-email').value.trim().toLowerCase();
+    if (!email) { err.textContent = 'Type the owner email first, then tap "Forgot or set password".'; $('#si-email').focus(); return; }
+    err.textContent = 'Sending...';
+    try {
+      if (email === OWNER_EMAIL) await fb.sendPasswordResetEmail(fb.auth, email);
+      err.textContent = 'If this is the owner email, a link to set a new password has been sent to it. Check the inbox (and Spam).';
+    } catch (e) { err.textContent = signInMsg(e.code); }
+  };
+  setTimeout(() => $('#si-email')?.focus(), 50);
 }
+let signingIn = false;
+async function doSignIn() {
+  const email = $('#si-email').value.trim().toLowerCase(), pass = $('#si-pass').value, err = $('#si-err');
+  if (!email || !pass) { err.textContent = 'Please type the email and password.'; return; }
+  if (signingIn) return;
+  signingIn = true; err.textContent = 'Signing in...';
+  try {
+    await fb.signInWithEmailAndPassword(fb.auth, email, pass);
+    $('#owner-modal')?.classList.remove('open');
+  } catch (e) { err.textContent = signInMsg(e.code); $('#si-pass').value = ''; $('#si-pass').focus(); }
+  finally { signingIn = false; }
+}
+
+// Signed out automatically after 30 minutes without a tap or key (unless there are unsaved changes)
+const IDLE_MS = 30 * 60 * 1000;
+let lastActive = Date.now();
+['pointerdown', 'keydown', 'scroll', 'touchstart'].forEach(ev => addEventListener(ev, () => { lastActive = Date.now(); }, { passive: true }));
+setInterval(async () => {
+  if (!fb?.auth.currentUser || Date.now() - lastActive < IDLE_MS || pendingCount()) return;
+  await fb.signOut(fb.auth); location.reload();
+}, 60 * 1000);
+
 $$('[data-owner-signin]').forEach(b => b.addEventListener('click', e => {
   e.preventDefault();
   document.getElementById('nav-links')?.classList.remove('open');
@@ -833,6 +927,9 @@ $$('[data-owner-signin]').forEach(b => b.addEventListener('click', e => {
   document.documentElement.classList.remove('content-loading', 'rooms-loading');
   fb.onAuthStateChanged(fb.auth, async user => {
     if (!user) return;
+    // Only a password sign-in counts: an older remembered Google sign-in is signed out.
+    const how = (await user.getIdTokenResult().catch(() => null))?.signInProvider;
+    if (how !== 'password') { await fb.signOut(fb.auth); return; }
     if (user.email?.toLowerCase() !== OWNER_EMAIL || !user.emailVerified) {
       await fb.signOut(fb.auth);
       modal('Access denied', '<p>This account is not allowed to edit this website.</p>');
