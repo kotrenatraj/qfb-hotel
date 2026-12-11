@@ -1,0 +1,26 @@
+# Live check of qfbhotel.com after every publish (free on GitHub for public repositories).
+# If it fails, GitHub emails the repository owner. Results: repository > Actions > "Live check".
+name: Live check
+
+on:
+  deployment_status:      # runs when GitHub Pages finishes publishing
+  workflow_dispatch:      # "Run workflow" button for a manual check
+
+jobs:
+  live-check:
+    if: github.event_name == 'workflow_dispatch' || (github.event.deployment_status.state == 'success' && github.event.deployment.environment == 'github-pages')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install browser
+        run: |
+          npm install --no-save playwright@1
+          npx playwright install --with-deps chromium
+      - name: Wait for the new version to reach the site
+        run: sleep 90
+      - name: Check the live site on phone and computer
+        run: node .github/live-check/live-check.js
