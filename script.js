@@ -189,6 +189,55 @@ const stopIfBadMobile = e => {
   bad.focus({ preventScroll: true });
   return true;
 };
+// ---------- Email on a computer: many computers have no mail app set up, so a mailto: link does nothing.
+// On a computer (mouse pointer), tapping any hotel email link shows a small choice instead:
+// Gmail in the browser, Outlook in the browser, the computer's mail app, or copy the address and message.
+// Phones keep opening their mail app directly.
+const HOTEL_EMAIL = 'qfbhotel@gmail.com';
+const isComputer = () => window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+function mailChoice(subject, body) {
+  let box = document.getElementById('mail-pick');
+  if (!box) {
+    box = document.createElement('div');
+    box.id = 'mail-pick'; box.className = 'mp-backdrop';
+    box.innerHTML = `<div class="mp-box" role="dialog" aria-modal="true" aria-labelledby="mp-title">
+      <h3 id="mp-title">Send an email to ${HOTEL_EMAIL}</h3>
+      <p>Choose how to write it. Your details are already filled in.</p>
+      <div class="mp-actions">
+        <a class="btn btn-small" id="mp-gmail" target="_blank" rel="noopener">Open Gmail</a>
+        <a class="btn btn-small" id="mp-outlook" target="_blank" rel="noopener">Open Outlook</a>
+        <a class="btn btn-small btn-outline-dark" id="mp-app">Mail app on this computer</a>
+        <button type="button" class="btn btn-small btn-outline-dark" id="mp-copy">Copy email address and message</button>
+      </div>
+      <p class="mp-note" id="mp-note" aria-live="polite"></p>
+      <button type="button" class="mp-close" aria-label="Close">×</button>
+    </div>`;
+    document.body.appendChild(box);
+    const close = () => box.classList.remove('open');
+    box.addEventListener('click', e => { if (e.target === box || e.target.closest('.mp-close')) close(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+    box.querySelectorAll('#mp-gmail, #mp-outlook, #mp-app').forEach(a => a.addEventListener('click', () => setTimeout(close, 300)));
+  }
+  const q = encodeURIComponent;
+  box.querySelector('#mp-gmail').href = `https://mail.google.com/mail/?view=cm&fs=1&to=${HOTEL_EMAIL}${subject ? '&su=' + q(subject) : ''}${body ? '&body=' + q(body) : ''}`;
+  box.querySelector('#mp-outlook').href = `https://outlook.live.com/mail/0/deeplink/compose?to=${HOTEL_EMAIL}${subject ? '&subject=' + q(subject) : ''}${body ? '&body=' + q(body) : ''}`;
+  box.querySelector('#mp-app').href = `mailto:${HOTEL_EMAIL}${subject || body ? '?' : ''}${subject ? 'subject=' + q(subject) : ''}${subject && body ? '&' : ''}${body ? 'body=' + q(body) : ''}`;
+  const note = box.querySelector('#mp-note'); note.textContent = '';
+  box.querySelector('#mp-copy').onclick = async () => {
+    const text = `To: ${HOTEL_EMAIL}` + (subject ? `\nSubject: ${subject}` : '') + (body ? `\n\n${body}` : '');
+    try { await navigator.clipboard.writeText(text); note.textContent = 'Copied. Paste it into any email to ' + HOTEL_EMAIL + '.'; }
+    catch { note.textContent = 'Please write to ' + HOTEL_EMAIL; }
+  };
+  box.classList.add('open');
+  box.querySelector('#mp-gmail').focus();
+}
+window.qfbMailChoice = mailChoice;
+// Plain hotel email links (top bar, Contact section)
+document.querySelectorAll(`a[href^="mailto:${HOTEL_EMAIL}"]:not(.egc-mail)`).forEach(a => a.addEventListener('click', e => {
+  if (!isComputer()) return;
+  e.preventDefault(); mailChoice('', '');
+}));
+
 // A copy of what the guest is sending also goes to the owner's Enquiries list (Firebase, free).
 // Saved only when a name or mobile is filled in, and only once for the same details.
 let lastSavedCopy = '';
@@ -215,7 +264,11 @@ const saveEnquiryCopy = via => {
   lastSavedCopy = key;
   window.qfbSaveEnquiry(rec).catch(err => { lastSavedCopy = ''; console.warn('Enquiry copy not saved', err); });
 };
-document.querySelectorAll('.egc-mail').forEach(a => a.addEventListener('click', e => { if (stopIfBadMobile(e)) return; a.href = mailUrl(); saveEnquiryCopy('Email'); if (window.qfbGuideOpened) window.qfbGuideOpened(); }));
+document.querySelectorAll('.egc-mail').forEach(a => a.addEventListener('click', e => {
+  if (stopIfBadMobile(e)) return;
+  a.href = mailUrl(); saveEnquiryCopy('Email'); if (window.qfbGuideOpened) window.qfbGuideOpened();
+  if (isComputer()) { e.preventDefault(); mailChoice('Booking enquiry', enquiryText('mail')); }
+}));
 document.querySelectorAll('.egc-num').forEach(a => a.addEventListener('click', e => { if (stopIfBadMobile(e)) return; a.href = waUrl(); saveEnquiryCopy('WhatsApp'); if (window.qfbGuideOpened) window.qfbGuideOpened(); }));
 // Pressing Enter in a field does nothing (there is no automated sending)
 form.addEventListener('submit', e => e.preventDefault());
