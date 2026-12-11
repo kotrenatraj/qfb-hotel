@@ -194,7 +194,8 @@ const stopIfBadMobile = e => {
 // Gmail in the browser, Outlook in the browser, the computer's mail app, or copy the address and message.
 // Phones keep opening their mail app directly.
 const HOTEL_EMAIL = 'qfbhotel@gmail.com';
-const isComputer = () => window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+// Phones and tablets open their own mail app; everything else (computers) gets the choice.
+const isComputer = () => !/Android|iPhone|iPad|iPod|Mobi|Tablet|Silk|Kindle/i.test(navigator.userAgent) && !(navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
 function mailChoice(subject, body) {
   let box = document.getElementById('mail-pick');
   if (!box) {
@@ -238,6 +239,24 @@ document.querySelectorAll(`a[href^="mailto:${HOTEL_EMAIL}"]:not(.egc-mail)`).for
   e.preventDefault(); mailChoice('', '');
 }));
 
+// Saves one enquiry copy straight to Firestore (no Firebase library needed, so it works even before
+// the rest of the page has loaded). keepalive + plain-text body: the request still finishes when the
+// phone switches to WhatsApp or the mail app straight away, on every browser.
+const ENQ_DB = 'https://firestore.googleapis.com/v1/projects/qfb-hotel-b522a/databases/(default)/documents';
+const ENQ_KEY = 'AIzaSyCmQzqaoFYAJ7i2rsstCExFQWU3SDzSuvQ';
+async function sendEnquiryCopy(data) {
+  const fields = {};
+  Object.entries(data).forEach(([k, v]) => { fields[k] = { stringValue: String(v ?? '').slice(0, 600) }; });
+  const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+  const body = JSON.stringify({ writes: [{
+    update: { name: `${ENQ_DB.split('/v1/')[1]}/enquiries/${id}`, fields },
+    currentDocument: { exists: false },
+    updateTransforms: [{ fieldPath: 'createdAt', setToServerValue: 'REQUEST_TIME' }]
+  }] });
+  const res = await fetch(`${ENQ_DB}:commit?key=${ENQ_KEY}`, { method: 'POST', keepalive: true, headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body });
+  if (!res.ok) throw new Error('Enquiry copy refused: ' + res.status);
+}
+
 // A copy of what the guest is sending also goes to the owner's Enquiries list (Firebase, free).
 // Saved only when a name or mobile is filled in, and only once for the same details.
 let lastSavedCopy = '';
@@ -260,9 +279,9 @@ const saveEnquiryCopy = via => {
   };
   Object.keys(rec).forEach(k => { if (!rec[k]) delete rec[k]; });
   const key = JSON.stringify({ ...rec, via: '' });
-  if (key === lastSavedCopy || !window.qfbSaveEnquiry) return;
+  if (key === lastSavedCopy) return;
   lastSavedCopy = key;
-  window.qfbSaveEnquiry(rec).catch(err => { lastSavedCopy = ''; console.warn('Enquiry copy not saved', err); });
+  sendEnquiryCopy(rec).catch(err => { lastSavedCopy = ''; console.warn('Enquiry copy not saved', err); });
 };
 document.querySelectorAll('.egc-mail').forEach(a => a.addEventListener('click', e => {
   if (stopIfBadMobile(e)) return;

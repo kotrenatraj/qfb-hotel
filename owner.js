@@ -464,24 +464,7 @@ function menuEditButton(on) {
 
 // ---------- Enquiries: a copy of each WhatsApp / email enquiry is saved in Firestore ("enquiries") ----------
 // Visitors can only add one; only the owner can read or delete them (see Firestore rules).
-// Sent as one small request with keepalive, so it still arrives when the phone switches to WhatsApp
-// or the mail app straight away (the Firebase library could be paused before it finished).
-window.qfbSaveEnquiry = async data => {
-  if (!FIREBASE_CONFIG) throw new Error('no firebase');
-  const fields = {};
-  Object.entries(data).forEach(([k, v]) => { fields[k] = { stringValue: String(v ?? '').slice(0, 600) }; });
-  const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
-  const base = `projects/${FIREBASE_CONFIG.projectId}/databases/(default)/documents`;
-  const res = await fetch(`https://firestore.googleapis.com/v1/${base}:commit?key=${FIREBASE_CONFIG.apiKey}`, {
-    method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ writes: [{
-      update: { name: `${base}/enquiries/${id}`, fields },
-      currentDocument: { exists: false },
-      updateTransforms: [{ fieldPath: 'createdAt', setToServerValue: 'REQUEST_TIME' }]
-    }] })
-  });
-  if (!res.ok) throw new Error('Enquiry copy refused: ' + res.status + ' ' + (await res.text().catch(() => '')).slice(0, 200));
-};
+// Enquiry copies are saved by script.js (sendEnquiryCopy); only the owner reads them here.
 
 async function fetchEnquiries() {
   const { db, getDocs, collection, query, orderBy, limit } = fb;
