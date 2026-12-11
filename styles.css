@@ -1185,9 +1185,9 @@ h2 { font-size: clamp(1.45rem, 1.1rem + 1.5vw, 2.05rem) !important; letter-spaci
 .btn-gold:hover { color: #2a1a0c !important; }
 .btn-ghost { --btn-edge: rgba(0,0,0,.45); background-color: rgba(255,255,255,.12) !important; background-image: linear-gradient(180deg, rgba(255,255,255,.22), rgba(255,255,255,.04)) !important; }
 .btn-ghost:hover { color: #fff !important; background-color: rgba(255,255,255,.2) !important; }
-.btn-outline-dark, .btn-wa { --btn-edge: #d9c6b0; background-color: #fff !important; background-image: linear-gradient(180deg, #ffffff 0%, #fbf6f0 100%) !important; text-shadow: none; }
+.btn-outline-dark, .btn-wa, .om-secondary { --btn-edge: #d9c6b0; background-color: #fff !important; background-image: linear-gradient(180deg, #ffffff 0%, #fbf6f0 100%) !important; text-shadow: none; }
 .btn-wa { --btn-edge: #1f9e55; }
-.btn-outline-dark:hover { color: var(--maroon) !important; }
+.btn-outline-dark:hover, .om-secondary, .om-secondary:hover { color: var(--maroon) !important; }
 .btn-wa:hover { color: #128c4a !important; }
 
 /* Occupancy & Tariff badges: embossed */
@@ -1520,3 +1520,17 @@ a.egc-num:hover { background: #f6e0dc !important; }
   50%, 100% { opacity: 0; transform: translate(6px, 6px); }
 }
 @media (prefers-reduced-motion: reduce) { .tap-hand { animation: none; opacity: 1; transform: translate(-6px, -7px); } }
+
+/* Owner sign-in (email + password) */
+.si-form { display: grid; gap: .7rem; margin-top: .4rem; }
+.si-form label { display: grid; gap: .25rem; font-size: .85rem; font-weight: 600; color: var(--ink); }
+.si-form input { font: inherit; font-size: 1rem; padding: .65rem .8rem; border: 1.5px solid var(--line); border-radius: 10px; background: #fff; min-height: 44px; }
+.si-form input:focus { outline: 2px solid var(--gold); border-color: var(--gold); }
+.si-err { min-height: 1.1em; margin: 0; font-size: .82rem; color: #b3261e; }
+.si-forgot { justify-self: start; background: none; border: 0; padding: .2rem 0; font: inherit; font-size: .82rem; color: var(--maroon); text-decoration: underline; cursor: pointer; }
+
+/* Enquiries list: download and bulk delete */
+.enq-tools { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: .6rem; }
+.enq-tool { border: 1px solid var(--line); background: #fff; color: var(--maroon); border-radius: 999px; font: inherit; font-size: .78rem; font-weight: 600; padding: .35rem .8rem; cursor: pointer; }
+.enq-tool:hover { background: var(--sand); }
+.enq-danger { color: #b3261e; }
