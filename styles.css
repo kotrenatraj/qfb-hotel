@@ -1546,3 +1546,11 @@ a.egc-num:hover { background: #f6e0dc !important; }
 .mp-box .mp-note { margin: .7rem 0 0; color: #1d7a41; font-size: .85rem; min-height: 1em; }
 .mp-close { position: absolute; top: .6rem; right: .7rem; width: 36px; height: 36px; border: 0; background: none; font-size: 1.6rem; line-height: 1; color: var(--muted); cursor: pointer; border-radius: 50%; }
 .mp-close:hover { background: var(--sand); color: var(--maroon); }
+
+/* New enquiries: count on the owner bar button, "New" tag in the list, welcome box */
+.ot-new { display: inline-block; margin-left: .3rem; padding: .05rem .45rem; border-radius: 999px; background: #d93025; color: #fff; font-size: .72rem; font-weight: 700; line-height: 1.4; vertical-align: 1px; }
+.enq-new { display: inline-block; margin-right: .4rem; padding: .05rem .45rem; border-radius: 999px; background: #d93025; color: #fff; font-size: .68rem; font-weight: 700; vertical-align: 2px; }
+.om-welcome { display: flex; align-items: center; gap: .7rem; font-size: 1rem; color: var(--ink); }
+.om-new-num { flex: none; display: grid; place-items: center; min-width: 46px; height: 46px; padding: 0 .4rem; border-radius: 999px; background: #d93025; color: #fff; font-size: 1.35rem; font-weight: 700; }
+.enq-top .enq-new { color: #fff !important; font-weight: 700; }
+@media (max-width: 760px) { .ot-new-w { display: none; } .ot-new { margin-left: .2rem; padding: .05rem .4rem; } }

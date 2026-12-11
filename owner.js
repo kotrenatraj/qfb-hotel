@@ -477,13 +477,30 @@ async function fetchEnquiries() {
   const { db, getDocs, collection, query, orderBy, limit } = fb;
   return getDocs(query(collection(db, 'enquiries'), orderBy('createdAt', 'desc'), limit(2000)));
 }
+// "New" = arrived since the owner last opened the Enquiries list on this device
+const ENQ_SEEN = 'qfbEnqSeen';
+const enqMs = d => d.createdAt?.toMillis ? d.createdAt.toMillis() : d.createdAt?.toDate ? d.createdAt.toDate().getTime() : 0;
+const seenAt = () => Number(localStorage.getItem(ENQ_SEEN) || 0);
 async function countEnquiries() {
   try {
     const snap = await fetchEnquiries();
-    let n = 0; snap.forEach(() => n++);
+    let n = 0, fresh = 0; const seen = seenAt();
+    snap.forEach(s => { n++; if (enqMs(s.data()) > seen) fresh++; });
     const b = $('#ot-enq');
-    if (b) b.textContent = `Enquiries (${n})`;
-  } catch (err) { console.warn('Enquiries not readable yet (check Firestore rules)', err); }
+    if (b) b.innerHTML = `Enquiries (${n})${fresh ? ` <span class="ot-new">${fresh}<span class="ot-new-w"> new</span></span>` : ''}`;
+    return { n, fresh };
+  } catch (err) { console.warn('Enquiries not readable yet (check Firestore rules)', err); return { n: 0, fresh: 0 }; }
+}
+// Right after sign-in: a welcome box when there are new enquiries
+async function welcomeOwner() {
+  const { fresh } = await countEnquiries();
+  const again = sessionStorage.getItem('qfbWelcomed'); sessionStorage.setItem('qfbWelcomed', '1');
+  if (again) return;                       // once per sign-in (not after every page refresh)
+  if (!fresh) { toast('Welcome! Tap "Edit page" to make changes.'); return; }
+  modal('Welcome back!', `<p class="om-welcome"><span class="om-new-num">${fresh}</span> new enquir${fresh === 1 ? 'y' : 'ies'} since you last looked.</p>`, [
+    { label: 'View enquiries', onClick: () => showEnquiries() },
+    { label: 'Later', secondary: true }
+  ]);
 }
 const enqWhen = ts => ts?.toDate ? ts.toDate().toLocaleString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
 const enqNice = iso => iso ? new Date(iso + 'T00:00:00').toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' }) : '';
@@ -570,10 +587,12 @@ async function showEnquiries() {
   }
   const docs = [];
   snap.forEach(s => docs.push({ id: s.id, d: s.data() }));
+  const seen = seenAt();
   const rows = docs.map(({ id, d }) => {
     const tel = (d.phone || '').replace(/[^\d+]/g, '');
+    const isNew = enqMs(d) > seen;
     return `<div class="enq" data-id="${esc(id)}">
-      <div class="enq-top"><strong>${esc(d.name || '(no name)')}</strong><span>${esc(enqWhen(d.createdAt))}</span></div>
+      <div class="enq-top"><strong>${isNew ? '<span class="enq-new">New</span>' : ''}${esc(d.name || '(no name)')}</strong><span>${esc(enqWhen(d.createdAt))}</span></div>
       ${d.via ? `<div class="enq-small">Sent on ${esc(d.via)}</div>` : ''}
       <div>${tel ? `<a href="tel:${esc(tel)}">${esc(d.phone)}</a>` : ''}${d.email ? ` · <a href="mailto:${esc(d.email)}">${esc(d.email)}</a>` : ''}</div>
       <div>${esc(d.occupancy || '')}${d.checkin ? ` · ${esc(enqNice(d.checkin))} → ${esc(enqNice(d.checkout))}` : ''}${d.nights ? ` (${esc(d.nights)} night${d.nights === '1' ? '' : 's'})` : ''}${d.rooms && d.rooms !== '1' ? ` · ${esc(d.rooms)} rooms` : ''}</div>
@@ -590,6 +609,9 @@ async function showEnquiries() {
       <button type="button" class="enq-tool enq-danger" data-enq="year">Delete before this year</button>
       <button type="button" class="enq-tool enq-danger" data-enq="all">Delete all</button>
     </div>` : '';
+  // Opening the list marks everything as seen (on this device)
+  const newest = docs.reduce((m, { d }) => Math.max(m, enqMs(d)), 0);
+  if (newest > seen) { localStorage.setItem(ENQ_SEEN, String(newest)); setTimeout(countEnquiries, 0); }
   modal(`Enquiries (${rows.length})`, rows.length ? `${tools}<div class="enq-list">${rows.join('')}</div>` : '<p>No enquiries yet.</p>', [{ label: 'Close' }]);
   $$('#owner-modal .enq-tool').forEach(btn => btn.onclick = () => btn.dataset.enq === 'download' ? downloadEnquiries(docs) : clearEnquiries(docs, btn.dataset.enq));
   $$('#owner-modal .enq-del').forEach(btn => btn.onclick = async () => {
@@ -665,11 +687,10 @@ function buildToolbar(user) {
   $('#ot-edit').onclick = () => setEditing(!editing);
   $('#ot-add').onclick = choosePhotoPlace;
   $('#ot-enq').onclick = showEnquiries;
-  countEnquiries();
   $('#ot-save').onclick = saveAll;
   $('#ot-out').onclick = async () => {
     if (pendingCount() && !confirmDiscard()) return;
-    await fb.signOut(fb.auth); location.reload();
+    sessionStorage.removeItem('qfbWelcomed'); await fb.signOut(fb.auth); location.reload();
   };
   const mbOut = $('#mb-logout');
   if (mbOut) { mbOut.hidden = false; mbOut.onclick = e => { e.preventDefault(); $('#ot-out').click(); }; }
@@ -944,7 +965,7 @@ let lastActive = Date.now();
 ['pointerdown', 'keydown', 'scroll', 'touchstart'].forEach(ev => addEventListener(ev, () => { lastActive = Date.now(); }, { passive: true }));
 setInterval(async () => {
   if (!fb?.auth.currentUser || Date.now() - lastActive < IDLE_MS || pendingCount()) return;
-  await fb.signOut(fb.auth); location.reload();
+  sessionStorage.removeItem('qfbWelcomed'); await fb.signOut(fb.auth); location.reload();
 }, 60 * 1000);
 
 $$('[data-owner-signin]').forEach(b => b.addEventListener('click', e => {
@@ -971,6 +992,6 @@ $$('[data-owner-signin]').forEach(b => b.addEventListener('click', e => {
       modal('Access denied', '<p>This account is not allowed to edit this website.</p>');
       return;
     }
-    if (!$('#owner-toolbar')) { buildToolbar(user); toast('Welcome! Tap "Edit page" to make changes.'); }
+    if (!$('#owner-toolbar')) { buildToolbar(user); welcomeOwner(); }
   });
 })();
