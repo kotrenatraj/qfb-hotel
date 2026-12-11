@@ -636,7 +636,7 @@ function refreshToolbar() {
 }
 
 function addDeleteBadges() {
-  $$('#gallery-grid button[data-full], #food-grid button[data-full], #room-grid button[data-full], .rf-media button[data-full]').forEach(b => {
+  $$('#gallery-grid button[data-full], #food-grid button[data-full], #room-grid button[data-full], #resto-grid button[data-full], .rf-media button[data-full]').forEach(b => {
     // Owner-added photos in Gallery / Kitchen can be moved between the two
     if (b.dataset.gid && b.closest('#gallery-grid, #food-grid') && !$('.g-move', b)) {
       const m = document.createElement('span');
@@ -778,9 +778,9 @@ async function addGalleryPhotos(album) {
   const files = await pickFiles(true);
   if (!files.length) return;
   toast(`Preparing ${files.length} photo(s)...`);
-  const food = album === 'food', room = album === 'room';
+  const food = album === 'food', room = album === 'room', resto = album === 'resto';
   const grid = albumGrid(album);
-  const alt = food ? 'QFB Hotel restaurant dish' : room ? 'QFB Hotel room' : 'QFB Hotel photo';
+  const alt = food ? 'QFB Hotel restaurant dish' : room ? 'QFB Hotel room' : resto ? 'QFB Hotel restaurant' : 'QFB Hotel photo';
   for (const f of files) {
     const [full, thumb] = await Promise.all([makeFull(f), makeThumb(f)]);
     const tmp = 't' + Date.now() + Math.random().toString(36).slice(2, 6);
@@ -790,11 +790,11 @@ async function addGalleryPhotos(album) {
   if (!editing) setEditing(true); else addDeleteBadges();
   updateFoodPhotos();
   refreshToolbar();
-  (food || room ? grid : $('#gallery')).scrollIntoView({ behavior: 'smooth', block: food || room ? 'center' : 'start' });
-  toast(food ? 'Food photos added. Press Save to publish.' : room ? 'Room photos added. Press Save to publish.' : 'Photos added to the gallery. Press Save to publish.');
+  (food || room || resto ? grid : $('#gallery')).scrollIntoView({ behavior: 'smooth', block: food || room || resto ? 'center' : 'start' });
+  toast(food ? 'Food photos added. Press Save to publish.' : resto ? 'Restaurant photos added. Press Save to publish.' : room ? 'Room photos added. Press Save to publish.' : 'Photos added to the gallery. Press Save to publish.');
 }
 function albumGrid(album) {
-  return (album === 'food' && $('#food-grid')) || (album === 'room' && $('#room-grid')) || $('#gallery-grid');
+  return (album === 'food' && $('#food-grid')) || (album === 'room' && $('#room-grid')) || (album === 'resto' && $('#resto-grid')) || $('#gallery-grid');
 }
 
 // Toolbar "+ Photos": ask where the photos should go
@@ -803,6 +803,7 @@ function choosePhotoPlace() {
     { label: 'Gallery', onClick: () => addGalleryPhotos() },
     { label: 'From Our Kitchen (food)', onClick: () => addGalleryPhotos('food') },
     { label: 'Our Rooms', onClick: () => addGalleryPhotos('room') },
+    { label: 'Restaurant', onClick: () => addGalleryPhotos('resto') },
     { label: 'Cancel', secondary: true }
   ]);
 }
@@ -823,6 +824,22 @@ function updateRoomAdd() {
   box.appendChild(b);
 }
 
+// Restaurant photos at the top of the Restaurant section: same behaviour as the room photos
+function updateRestoAdd() {
+  const box = $('#resto-photos');
+  if (!box) return;
+  const has = !!$('#resto-grid button[data-full]');
+  box.hidden = !editing && !has;
+  box.classList.toggle('is-empty-rooms', !has);
+  $$('.resto-add', box).forEach(b => b.remove());
+  if (!editing) return;
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'food-add room-add resto-add';
+  b.textContent = has ? '+ Add more restaurant photos' : '+ Add restaurant photos';
+  b.onclick = e => { e.preventDefault(); e.stopPropagation(); addGalleryPhotos('resto'); };
+  box.appendChild(b);
+}
+
 // Food photos block: hidden from visitors until it has photos; always shown while editing.
 function updateFoodPhotos() {
   const box = $('#food-photos');
@@ -832,6 +849,7 @@ function updateFoodPhotos() {
   box.classList.toggle('is-empty-food', !has);
   $$('.food-add', box).forEach(b => b.remove());
   updateRoomAdd();
+  updateRestoAdd();
   if (!editing) return;
   const b = document.createElement('button');
   b.type = 'button'; b.className = 'food-add';
