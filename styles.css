@@ -1534,3 +1534,15 @@ a.egc-num:hover { background: #f6e0dc !important; }
 .enq-tool { border: 1px solid var(--line); background: #fff; color: var(--maroon); border-radius: 999px; font: inherit; font-size: .78rem; font-weight: 600; padding: .35rem .8rem; cursor: pointer; }
 .enq-tool:hover { background: var(--sand); }
 .enq-danger { color: #b3261e; }
+
+/* Email choice on a computer (Gmail / Outlook / mail app / copy) */
+.mp-backdrop { position: fixed; inset: 0; z-index: 1200; display: none; align-items: center; justify-content: center; padding: 1rem; background: rgba(30,10,10,.45); }
+.mp-backdrop.open { display: flex; }
+.mp-box { position: relative; background: #fff; border-radius: 16px; padding: 1.4rem 1.5rem 1.2rem; max-width: 440px; width: 100%; box-shadow: 0 20px 50px rgba(0,0,0,.3); }
+.mp-box h3 { margin: 0 2rem .4rem 0; color: var(--maroon); font-size: 1.15rem; }
+.mp-box p { margin: 0 0 .9rem; color: var(--muted); font-size: .9rem; }
+.mp-actions { display: grid; gap: .6rem; }
+.mp-actions .btn { width: 100%; }
+.mp-box .mp-note { margin: .7rem 0 0; color: #1d7a41; font-size: .85rem; min-height: 1em; }
+.mp-close { position: absolute; top: .6rem; right: .7rem; width: 36px; height: 36px; border: 0; background: none; font-size: 1.6rem; line-height: 1; color: var(--muted); cursor: pointer; border-radius: 50%; }
+.mp-close:hover { background: var(--sand); color: var(--maroon); }
