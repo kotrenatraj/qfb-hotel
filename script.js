@@ -124,8 +124,9 @@ form.querySelectorAll('.tariff-card[data-form-occ]').forEach(card => {
 });
 renderGuests();
 
-// Check-out can't be before check-in
-const today = new Date().toISOString().split('T')[0];
+// Check-in can't be before today. Uses the visitor's own date, not UTC: toISOString() is UTC,
+// which in India is still yesterday between midnight and 5:30 am.
+const today = (d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`)(new Date());
 form.elements.checkin.min = today;
 form.elements.checkin2.min = today;
 
